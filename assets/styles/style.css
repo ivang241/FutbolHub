@@ -28,25 +28,37 @@ window {
     letter-spacing: 1px;
 }
 
-.nav-button {
+
+button.nav-button {
     background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+
     color: #aab3c2;
-    border: none;
+
+    border: 1px solid transparent;
     border-radius: 8px;
+
     padding: 12px;
     font-size: 13px;
 }
 
-.nav-button:hover {
+button.nav-button:hover {
     background-color: #252c38;
+    background-image: none;
     color: #ffffff;
 }
 
-.nav-button.active {
+button.nav-button.active {
     background-color: #173b31;
+    background-image: none;
+
     color: #55d69b;
     font-weight: bold;
+
+    border-color: #245b46;
 }
+
 
 /* Main content */
 
