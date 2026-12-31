@@ -3,6 +3,7 @@
 #include "ui/sidebar.h"
 #include "ui/home_view.h"
 #include "ui/topbar.h"
+#include "ui/live_view.h"
 
 static GtkWidget *create_placeholder_page(
     const char *title_text,
@@ -105,10 +106,7 @@ GtkWidget *window_create(GtkApplication *app)
 
     gtk_stack_add_named(
         GTK_STACK(content),
-        create_placeholder_page(
-            "En directo",
-            "Encuentros que se encuentran en transmision."
-        ),
+        live_view_create(),
         "live"
     );
 

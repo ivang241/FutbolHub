@@ -14,14 +14,23 @@ find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4)
 
+
 add_executable(FutbolHub
     src/main.c
+
+    # Core sports
+    src/sports/match.c
+    src/sports/match_repository.c
+
+    # UI
     src/ui/window.c
     src/ui/sidebar.c
     src/ui/home_view.c
     src/ui/match_card.c
     src/ui/topbar.c
+    src/ui/live_view.c
 )
+
 
 target_include_directories(FutbolHub PRIVATE
     ${CMAKE_SOURCE_DIR}/include
