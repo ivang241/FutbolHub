@@ -1,3 +1,4 @@
+
 cmake_minimum_required(VERSION 3.20)
 
 project(FutbolHub
@@ -11,9 +12,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 find_package(PkgConfig REQUIRED)
-
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4)
-
 
 add_executable(FutbolHub
     src/main.c
@@ -21,6 +20,14 @@ add_executable(FutbolHub
     # Core sports
     src/sports/match.c
     src/sports/match_repository.c
+
+    # Country domain
+    src/sports/country.c
+    src/sports/country_repository.c
+
+    # Competition domain
+    src/sports/competition.c
+    src/sports/competition_repository.c
 
     # UI
     src/ui/window.c
@@ -31,16 +38,8 @@ add_executable(FutbolHub
     src/ui/live_view.c
     src/ui/search_view.c
     src/ui/calendar_view.c
-
-    # Country domain
-    src/sports/country.c
-    src/sports/country_repository.c
-
-    # Competition domain
-    src/sports/competition.c
-    src/sports/competition_repository.c
+    src/ui/countries_view.c
 )
-
 
 target_include_directories(FutbolHub PRIVATE
     ${CMAKE_SOURCE_DIR}/include

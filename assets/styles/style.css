@@ -260,6 +260,40 @@ button.nav-button.active {
 
 .calendar-button:hover {
     background-color: #173b31;
-    color: #55d69b;
+    color: #323b37;
     border-color: #245b46;
+}
+
+
+/* =================================
+   COUNTRIES
+================================= */
+
+.country-card {
+    background-color: #1a202b;
+    border: 1px solid #293241;
+    border-radius: 12px;
+    padding: 14px;
+    min-height: 66px;
+}
+
+.country-card:hover {
+    background-color: #202936;
+    border-color: #36a879;
+}
+
+.country-flag {
+    font-size: 27px;
+    min-width: 38px;
+}
+
+.country-name {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.country-code {
+    color: #8290a3;
+    font-size: 11px;
 }

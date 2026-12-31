@@ -17,15 +17,9 @@ static void on_navigation_clicked(
 
     gtk_stack_set_visible_child_name(stack, page_name);
 
-    GtkWidget *sidebar = gtk_widget_get_parent(
-        gtk_widget_get_parent(GTK_WIDGET(button))
-    );
-
     GtkWidget *navigation = gtk_widget_get_parent(
         GTK_WIDGET(button)
     );
-
-    (void)sidebar;
 
     GtkWidget *child = gtk_widget_get_first_child(navigation);
 
@@ -81,7 +75,6 @@ GtkWidget *sidebar_create(GtkStack *stack)
     GtkWidget *section_label;
 
     sidebar = gtk_box_new(GTK_ORIENTATION_VERTICAL, 16);
-
     gtk_widget_add_css_class(sidebar, "sidebar");
 
     brand = gtk_label_new("FutbolHub");
@@ -94,20 +87,35 @@ GtkWidget *sidebar_create(GtkStack *stack)
 
     navigation = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
 
-    gtk_box_append(GTK_BOX(navigation),
-        create_nav_button("⌂   Inicio", "home", stack, TRUE));
+    gtk_box_append(
+        GTK_BOX(navigation),
+        create_nav_button("⌂   Inicio", "home", stack, TRUE)
+    );
 
-    gtk_box_append(GTK_BOX(navigation),
-        create_nav_button("●   En directo", "live", stack, FALSE));
+    gtk_box_append(
+        GTK_BOX(navigation),
+        create_nav_button("●   En directo", "live", stack, FALSE)
+    );
 
-    gtk_box_append(GTK_BOX(navigation),
-        create_nav_button("▦   Calendario", "calendar", stack, FALSE));
+    gtk_box_append(
+        GTK_BOX(navigation),
+        create_nav_button("▦   Calendario", "calendar", stack, FALSE)
+    );
 
-    gtk_box_append(GTK_BOX(navigation),
-        create_nav_button("⚽   Competiciones", "competitions", stack, FALSE));
+    gtk_box_append(
+        GTK_BOX(navigation),
+        create_nav_button("🌎   Países", "countries", stack, FALSE)
+    );
 
-    gtk_box_append(GTK_BOX(navigation),
-        create_nav_button("☆   Favoritos", "favorites", stack, FALSE));
+    gtk_box_append(
+        GTK_BOX(navigation),
+        create_nav_button("⚽   Competiciones", "competitions", stack, FALSE)
+    );
+
+    gtk_box_append(
+        GTK_BOX(navigation),
+        create_nav_button("☆   Favoritos", "favorites", stack, FALSE)
+    );
 
     gtk_box_append(GTK_BOX(sidebar), brand);
     gtk_box_append(GTK_BOX(sidebar), section_label);
