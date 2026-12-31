@@ -1,0 +1,15 @@
+window {
+    background-color: #101218;
+    color: #ffffff;
+}
+
+.app-title {
+    color: #ffffff;
+    font-size: 36px;
+    font-weight: bold;
+}
+
+.app-subtitle {
+    color: #9299a8;
+    font-size: 15px;
+}
