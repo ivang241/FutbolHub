@@ -37,4 +37,17 @@ size_t competition_repository_get_by_type(
     size_t capacity
 );
 
+int competition_repository_create(
+    Database *database,
+    const Competition *competition,
+    int *created_id
+);
+
+int competition_repository_add_season(
+    Database *database,
+    int competition_id,
+    const char *season_name,
+    int is_current
+);
+
 #endif
