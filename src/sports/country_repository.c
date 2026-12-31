@@ -184,59 +184,185 @@ static const Country countries[] = {
 #define COUNTRY_COUNT \
     (sizeof(countries) / sizeof(countries[0]))
 
-const Country *country_repository_get_all(size_t *count)
-{
-    if (count != NULL) {
-        *count = COUNTRY_COUNT;
-    }
 
-    return countries;
-}
 
-const Country *country_repository_get_by_code(
-    const char *code
-)
-{
-    if (code == NULL) {
-        return NULL;
-    }
-
-    for (size_t i = 0; i < COUNTRY_COUNT; i++) {
-
-        if (strcmp(countries[i].code, code) == 0) {
-            return &countries[i];
-        }
-    }
-
-    return NULL;
-}
-
-size_t country_repository_get_by_region(
-    CountryRegion region,
-    const Country **results,
+size_t country_repository_get_all(
+    Database *database,
+    Country *results,
     size_t capacity
 )
 {
-    size_t found = 0;
-
-    if (results == NULL || capacity == 0) {
+    if (database == NULL || database_get_connection(database) == NULL) {
         return 0;
     }
 
-    for (size_t i = 0; i < COUNTRY_COUNT; i++) {
+    const char *sql =
+        "SELECT code, name, flag, region "
+        "FROM countries ORDER BY region, name;";
 
-        if (countries[i].region == region) {
+    sqlite3_stmt *statement = NULL;
 
-            if (found < capacity) {
-                results[found] = &countries[i];
-            }
-
-            found++;
-        }
+    if (sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    ) != SQLITE_OK) {
+        return 0;
     }
 
-    return found < capacity ? found : capacity;
+    size_t count = 0;
+    int result;
+
+    while ((result = sqlite3_step(statement)) == SQLITE_ROW) {
+        if (results != NULL && count < capacity) {
+            Country *country = &results[count];
+
+            snprintf(country->code, sizeof(country->code), "%s",
+                (const char *)sqlite3_column_text(statement, 0));
+
+            snprintf(country->name, sizeof(country->name), "%s",
+                (const char *)sqlite3_column_text(statement, 1));
+
+            const unsigned char *flag = sqlite3_column_text(statement, 2);
+
+            snprintf(country->flag, sizeof(country->flag), "%s",
+                flag ? (const char *)flag : "");
+
+            country->region = (CountryRegion)sqlite3_column_int(statement, 3);
+        }
+
+        count++;
+    }
+
+    sqlite3_finalize(statement);
+
+    return result == SQLITE_DONE
+        ? (count < capacity ? count : capacity)
+        : 0;
 }
+
+int country_repository_get_by_code(
+    Database *database,
+    const char *code,
+    Country *result
+)
+{
+    if (database == NULL ||
+        database_get_connection(database) == NULL ||
+        code == NULL ||
+        result == NULL) {
+        return SQLITE_MISUSE;
+    }
+
+    const char *sql =
+        "SELECT code, name, flag, region "
+        "FROM countries WHERE code = ?1 LIMIT 1;";
+
+    sqlite3_stmt *statement = NULL;
+
+    int status = sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    );
+
+    if (status != SQLITE_OK) {
+        return status;
+    }
+
+    sqlite3_bind_text(statement, 1, code, -1, SQLITE_TRANSIENT);
+
+    status = sqlite3_step(statement);
+
+    if (status == SQLITE_ROW) {
+        snprintf(result->code, sizeof(result->code), "%s",
+            (const char *)sqlite3_column_text(statement, 0));
+
+        snprintf(result->name, sizeof(result->name), "%s",
+            (const char *)sqlite3_column_text(statement, 1));
+
+        const unsigned char *flag = sqlite3_column_text(statement, 2);
+
+        snprintf(result->flag, sizeof(result->flag), "%s",
+            flag ? (const char *)flag : "");
+
+        result->region = (CountryRegion)sqlite3_column_int(statement, 3);
+
+        status = SQLITE_OK;
+    } else if (status == SQLITE_DONE) {
+        status = SQLITE_NOTFOUND;
+    }
+
+    sqlite3_finalize(statement);
+
+    return status;
+}
+
+size_t country_repository_get_by_region(
+    Database *database,
+    CountryRegion region,
+    Country *results,
+    size_t capacity
+)
+{
+    if (database == NULL || database_get_connection(database) == NULL) {
+        return 0;
+    }
+
+    const char *sql =
+        "SELECT code, name, flag, region "
+        "FROM countries WHERE region = ?1 "
+        "ORDER BY name;";
+
+    sqlite3_stmt *statement = NULL;
+
+    if (sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    ) != SQLITE_OK) {
+        return 0;
+    }
+
+    sqlite3_bind_int(statement, 1, region);
+
+    size_t count = 0;
+    int status;
+
+    while ((status = sqlite3_step(statement)) == SQLITE_ROW) {
+        if (results != NULL && count < capacity) {
+            Country *country = &results[count];
+
+            snprintf(country->code, sizeof(country->code), "%s",
+                (const char *)sqlite3_column_text(statement, 0));
+
+            snprintf(country->name, sizeof(country->name), "%s",
+                (const char *)sqlite3_column_text(statement, 1));
+
+            const unsigned char *flag = sqlite3_column_text(statement, 2);
+
+            snprintf(country->flag, sizeof(country->flag), "%s",
+                flag ? (const char *)flag : "");
+
+            country->region = (CountryRegion)sqlite3_column_int(statement, 3);
+        }
+
+        count++;
+    }
+
+    sqlite3_finalize(statement);
+
+    return status == SQLITE_DONE
+        ? (count < capacity ? count : capacity)
+        : 0;
+}
+
 
 int country_repository_seed(Database *database)
 {
@@ -269,27 +395,27 @@ int country_repository_seed(Database *database)
         return result;
     }
 
-    size_t count = 0;
-    const Country *countries = country_repository_get_all(&count);
+    size_t count = COUNTRY_COUNT;
+    const Country *seed_countries = countries;
 
     for (size_t i = 0; i < count; i++) {
         sqlite3_reset(statement);
         sqlite3_clear_bindings(statement);
 
         sqlite3_bind_text(
-            statement, 1, countries[i].code, -1, SQLITE_TRANSIENT
+            statement, 1, seed_countries[i].code, -1, SQLITE_TRANSIENT
         );
 
         sqlite3_bind_text(
-            statement, 2, countries[i].name, -1, SQLITE_TRANSIENT
+            statement, 2, seed_countries[i].name, -1, SQLITE_TRANSIENT
         );
 
         sqlite3_bind_text(
-            statement, 3, countries[i].flag, -1, SQLITE_TRANSIENT
+            statement, 3, seed_countries[i].flag, -1, SQLITE_TRANSIENT
         );
 
         sqlite3_bind_int(
-            statement, 4, countries[i].region
+            statement, 4, seed_countries[i].region
         );
 
         result = sqlite3_step(statement);

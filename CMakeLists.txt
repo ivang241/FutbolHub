@@ -47,8 +47,6 @@ add_executable(FutbolHub
     src/ui/competitions_view.c
     src/ui/scroll_view.c
 
-    src/database/database.c
-    src/database/database_migrations.c
 )
 
 target_include_directories(FutbolHub PRIVATE

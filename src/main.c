@@ -12,7 +12,7 @@ static void activate(GtkApplication *app, gpointer data)
 {
     (void)data;
 
-    GtkWidget *window = window_create(app);
+    GtkWidget *window = window_create(app, &database);
 
     gtk_window_present(GTK_WINDOW(window));
 }

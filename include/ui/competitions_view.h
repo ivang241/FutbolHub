@@ -4,6 +4,8 @@
 
 #include <gtk/gtk.h>
 
-GtkWidget *competitions_view_create(void);
+#include "database/database.h"
+
+GtkWidget *competitions_view_create(Database *database);
 
 #endif

@@ -148,6 +148,7 @@ static GtkWidget *create_competition_card(
 }
 
 static GtkWidget *create_country_expander(
+    Database *database,
     const Country *country,
     AccordionContext *context
 )
@@ -166,6 +167,8 @@ static GtkWidget *create_country_expander(
         competitions,
         COMPETITIONS_PER_COUNTRY
     );
+
+    (void)database;
 
     expander = gtk_expander_new(NULL);
 
@@ -229,6 +232,7 @@ static GtkWidget *create_country_expander(
 }
 
 static GtkWidget *create_region_section(
+    Database *database,
     CountryRegion region,
     AccordionContext *context
 )
@@ -237,9 +241,10 @@ static GtkWidget *create_region_section(
     GtkWidget *title;
     GtkWidget *countries_box;
 
-    const Country *countries[COUNTRIES_PER_REGION];
+    Country countries[COUNTRIES_PER_REGION];
 
     size_t count = country_repository_get_by_region(
+        database,
         region,
         countries,
         COUNTRIES_PER_REGION
@@ -262,7 +267,8 @@ static GtkWidget *create_region_section(
 
     for (size_t i = 0; i < count; i++) {
         GtkWidget *expander = create_country_expander(
-            countries[i],
+            database,
+            &countries[i],
             context
         );
 
@@ -275,7 +281,7 @@ static GtkWidget *create_region_section(
     return section;
 }
 
-GtkWidget *competitions_view_create(void)
+GtkWidget *competitions_view_create(Database *database)
 {
     GtkWidget *view;
     GtkWidget *header;
@@ -283,10 +289,15 @@ GtkWidget *competitions_view_create(void)
     GtkWidget *subtitle;
     GtkWidget *summary;
 
-    size_t country_count = 0;
-    size_t competition_count = 0;
+    Country countries[COUNTRIES_PER_REGION * 6];
 
-    country_repository_get_all(&country_count);
+    size_t country_count = country_repository_get_all(
+        database,
+        countries,
+        G_N_ELEMENTS(countries)
+    );
+
+    size_t competition_count = 0;
     competition_repository_get_all(&competition_count);
 
     AccordionContext *context = g_new0(
@@ -335,6 +346,7 @@ GtkWidget *competitions_view_create(void)
          region++) {
 
         GtkWidget *section = create_region_section(
+            database,
             (CountryRegion)region,
             context
         );
