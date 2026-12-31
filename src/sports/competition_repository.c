@@ -1,365 +1,415 @@
 
 #include "sports/competition_repository.h"
 
+#include <stdio.h>
 #include <string.h>
 
-static const Competition competitions[] = {
+typedef struct {
+    const char *country_code;
+    const char *name;
+    CompetitionType type;
+    int division;
+    CompetitionStatus status;
+    const char *season;
+} CompetitionSeed;
 
-    /* MEXICO */
+static const CompetitionSeed initial_competitions[] = {
+    {"MX", "Liga MX", COMPETITION_LEAGUE, 1, COMPETITION_ACTIVE, "2026-2027"},
+    {"MX", "Liga de Expansión MX", COMPETITION_LEAGUE, 2, COMPETITION_ACTIVE, "2026-2027"},
+    {"MX", "Liga Premier", COMPETITION_LEAGUE, 3, COMPETITION_ACTIVE, "2026-2027"},
+    {"MX", "Liga TDP", COMPETITION_LEAGUE, 4, COMPETITION_ACTIVE, "2026-2027"},
+    {"MX", "Copa MX", COMPETITION_NATIONAL_CUP, 0, COMPETITION_HISTORICAL, ""},
 
-    {
-        .id = 1,
-        .country_code = "MX",
-        .name = "Liga MX",
-        .type = COMPETITION_LEAGUE,
-        .division = 1,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
+    {"GB", "Premier League", COMPETITION_LEAGUE, 1, COMPETITION_ACTIVE, "2026-2027"},
+    {"GB", "Championship", COMPETITION_LEAGUE, 2, COMPETITION_ACTIVE, "2026-2027"},
+    {"GB", "League One", COMPETITION_LEAGUE, 3, COMPETITION_ACTIVE, "2026-2027"},
+    {"GB", "League Two", COMPETITION_LEAGUE, 4, COMPETITION_ACTIVE, "2026-2027"},
+    {"GB", "FA Cup", COMPETITION_NATIONAL_CUP, 0, COMPETITION_ACTIVE, "2026-2027"},
+    {"GB", "EFL Cup", COMPETITION_LEAGUE_CUP, 0, COMPETITION_ACTIVE, "2026-2027"},
 
-    {
-        .id = 2,
-        .country_code = "MX",
-        .name = "Liga de Expansión MX",
-        .type = COMPETITION_LEAGUE,
-        .division = 2,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
+    {"ES", "La Liga", COMPETITION_LEAGUE, 1, COMPETITION_ACTIVE, "2026-2027"},
+    {"ES", "Segunda División", COMPETITION_LEAGUE, 2, COMPETITION_ACTIVE, "2026-2027"},
+    {"ES", "Primera Federación", COMPETITION_LEAGUE, 3, COMPETITION_ACTIVE, "2026-2027"},
+    {"ES", "Copa del Rey", COMPETITION_NATIONAL_CUP, 0, COMPETITION_ACTIVE, "2026-2027"},
+    {"ES", "Supercopa de España", COMPETITION_SUPER_CUP, 0, COMPETITION_ACTIVE, "2026-2027"},
 
-    {
-        .id = 3,
-        .country_code = "MX",
-        .name = "Liga Premier",
-        .type = COMPETITION_LEAGUE,
-        .division = 3,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
+    {"DE", "Bundesliga", COMPETITION_LEAGUE, 1, COMPETITION_ACTIVE, "2026-2027"},
+    {"DE", "2. Bundesliga", COMPETITION_LEAGUE, 2, COMPETITION_ACTIVE, "2026-2027"},
+    {"DE", "3. Liga", COMPETITION_LEAGUE, 3, COMPETITION_ACTIVE, "2026-2027"},
+    {"DE", "DFB-Pokal", COMPETITION_NATIONAL_CUP, 0, COMPETITION_ACTIVE, "2026-2027"},
 
-    {
-        .id = 4,
-        .country_code = "MX",
-        .name = "Liga TDP",
-        .type = COMPETITION_LEAGUE,
-        .division = 4,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
+    {"BR", "Brasileirão Série A", COMPETITION_LEAGUE, 1, COMPETITION_ACTIVE, "2026"},
+    {"BR", "Brasileirão Série B", COMPETITION_LEAGUE, 2, COMPETITION_ACTIVE, "2026"},
+    {"BR", "Copa do Brasil", COMPETITION_NATIONAL_CUP, 0, COMPETITION_ACTIVE, "2026"},
 
-    {
-        .id = 5,
-        .country_code = "MX",
-        .name = "Copa MX",
-        .type = COMPETITION_NATIONAL_CUP,
-        .division = 0,
-        .status = COMPETITION_HISTORICAL,
-        .season = ""
-    },
-
-    /* ENGLAND */
-
-    {
-        .id = 6,
-        .country_code = "GB",
-        .name = "Premier League",
-        .type = COMPETITION_LEAGUE,
-        .division = 1,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 7,
-        .country_code = "GB",
-        .name = "Championship",
-        .type = COMPETITION_LEAGUE,
-        .division = 2,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 8,
-        .country_code = "GB",
-        .name = "League One",
-        .type = COMPETITION_LEAGUE,
-        .division = 3,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 9,
-        .country_code = "GB",
-        .name = "League Two",
-        .type = COMPETITION_LEAGUE,
-        .division = 4,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 10,
-        .country_code = "GB",
-        .name = "FA Cup",
-        .type = COMPETITION_NATIONAL_CUP,
-        .division = 0,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 11,
-        .country_code = "GB",
-        .name = "EFL Cup",
-        .type = COMPETITION_LEAGUE_CUP,
-        .division = 0,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    /* SPAIN */
-
-    {
-        .id = 12,
-        .country_code = "ES",
-        .name = "La Liga",
-        .type = COMPETITION_LEAGUE,
-        .division = 1,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 13,
-        .country_code = "ES",
-        .name = "Segunda División",
-        .type = COMPETITION_LEAGUE,
-        .division = 2,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 14,
-        .country_code = "ES",
-        .name = "Primera Federación",
-        .type = COMPETITION_LEAGUE,
-        .division = 3,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 15,
-        .country_code = "ES",
-        .name = "Copa del Rey",
-        .type = COMPETITION_NATIONAL_CUP,
-        .division = 0,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 16,
-        .country_code = "ES",
-        .name = "Supercopa de España",
-        .type = COMPETITION_SUPER_CUP,
-        .division = 0,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    /* GERMANY */
-
-    {
-        .id = 17,
-        .country_code = "DE",
-        .name = "Bundesliga",
-        .type = COMPETITION_LEAGUE,
-        .division = 1,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 18,
-        .country_code = "DE",
-        .name = "2. Bundesliga",
-        .type = COMPETITION_LEAGUE,
-        .division = 2,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 19,
-        .country_code = "DE",
-        .name = "3. Liga",
-        .type = COMPETITION_LEAGUE,
-        .division = 3,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    {
-        .id = 20,
-        .country_code = "DE",
-        .name = "DFB-Pokal",
-        .type = COMPETITION_NATIONAL_CUP,
-        .division = 0,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026-2027"
-    },
-
-    /* BRAZIL */
-
-    {
-        .id = 21,
-        .country_code = "BR",
-        .name = "Brasileirão Série A",
-        .type = COMPETITION_LEAGUE,
-        .division = 1,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026"
-    },
-
-    {
-        .id = 22,
-        .country_code = "BR",
-        .name = "Brasileirão Série B",
-        .type = COMPETITION_LEAGUE,
-        .division = 2,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026"
-    },
-
-    {
-        .id = 23,
-        .country_code = "BR",
-        .name = "Copa do Brasil",
-        .type = COMPETITION_NATIONAL_CUP,
-        .division = 0,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026"
-    },
-
-    /* ARGENTINA */
-
-    {
-        .id = 24,
-        .country_code = "AR",
-        .name = "Primera División",
-        .type = COMPETITION_LEAGUE,
-        .division = 1,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026"
-    },
-
-    {
-        .id = 25,
-        .country_code = "AR",
-        .name = "Primera Nacional",
-        .type = COMPETITION_LEAGUE,
-        .division = 2,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026"
-    },
-
-    {
-        .id = 26,
-        .country_code = "AR",
-        .name = "Copa Argentina",
-        .type = COMPETITION_NATIONAL_CUP,
-        .division = 0,
-        .status = COMPETITION_ACTIVE,
-        .season = "2026"
-    }
-
+    {"AR", "Primera División", COMPETITION_LEAGUE, 1, COMPETITION_ACTIVE, "2026"},
+    {"AR", "Primera Nacional", COMPETITION_LEAGUE, 2, COMPETITION_ACTIVE, "2026"},
+    {"AR", "Copa Argentina", COMPETITION_NATIONAL_CUP, 0, COMPETITION_ACTIVE, "2026"}
 };
 
-#define COMPETITION_COUNT \
-    (sizeof(competitions) / sizeof(competitions[0]))
+#define INITIAL_COMPETITION_COUNT \
+    (sizeof(initial_competitions) / sizeof(initial_competitions[0]))
 
-const Competition *competition_repository_get_all(
-    size_t *count
+static void copy_text(
+    char *destination,
+    size_t capacity,
+    const unsigned char *source
 )
 {
-    if (count != NULL) {
-        *count = COMPETITION_COUNT;
+    if (capacity == 0) {
+        return;
     }
 
-    return competitions;
+    snprintf(
+        destination,
+        capacity,
+        "%s",
+        source != NULL ? (const char *)source : ""
+    );
 }
 
-const Competition *competition_repository_get_by_id(int id)
+static void read_competition(
+    sqlite3_stmt *statement,
+    Competition *competition
+)
 {
-    for (size_t i = 0; i < COMPETITION_COUNT; i++) {
+    competition->id = sqlite3_column_int(statement, 0);
 
-        if (competitions[i].id == id) {
-            return &competitions[i];
+    copy_text(
+        competition->country_code,
+        sizeof(competition->country_code),
+        sqlite3_column_text(statement, 1)
+    );
+
+    copy_text(
+        competition->name,
+        sizeof(competition->name),
+        sqlite3_column_text(statement, 2)
+    );
+
+    competition->type =
+        (CompetitionType)sqlite3_column_int(statement, 3);
+
+    competition->division = sqlite3_column_int(statement, 4);
+
+    competition->status =
+        (CompetitionStatus)sqlite3_column_int(statement, 5);
+
+    copy_text(
+        competition->season,
+        sizeof(competition->season),
+        sqlite3_column_text(statement, 6)
+    );
+}
+
+static const char *competition_select_sql =
+    "SELECT c.id, co.code, c.name, c.type, c.division, c.status, "
+    "COALESCE(s.name, '') "
+    "FROM competitions c "
+    "JOIN countries co ON co.id = c.country_id "
+    "LEFT JOIN seasons s ON s.competition_id = c.id "
+    "AND s.is_current = 1 ";
+
+int competition_repository_seed(Database *database)
+{
+    if (database == NULL ||
+        database_get_connection(database) == NULL) {
+        return SQLITE_MISUSE;
+    }
+
+    sqlite3 *connection = database_get_connection(database);
+    sqlite3_stmt *competition_statement = NULL;
+    sqlite3_stmt *season_statement = NULL;
+
+    const char *competition_sql =
+        "INSERT INTO competitions "
+        "(country_id, name, type, division, status) "
+        "SELECT id, ?1, ?2, ?3, ?4 FROM countries "
+        "WHERE code = ?5 "
+        "AND NOT EXISTS ("
+        "SELECT 1 FROM competitions "
+        "WHERE country_id = countries.id AND name = ?1"
+        ");";
+
+    const char *season_sql =
+        "INSERT INTO seasons "
+        "(competition_id, name, is_current) "
+        "SELECT id, ?1, 1 FROM competitions "
+        "WHERE country_id = (SELECT id FROM countries WHERE code = ?2) "
+        "AND name = ?3 "
+        "AND NOT EXISTS ("
+        "SELECT 1 FROM seasons "
+        "WHERE competition_id = competitions.id AND name = ?1"
+        ");";
+
+    int result = sqlite3_prepare_v2(
+        connection,
+        competition_sql,
+        -1,
+        &competition_statement,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        fprintf(stderr, "[Competiciones] %s\n", sqlite3_errmsg(connection));
+        return result;
+    }
+
+    result = sqlite3_prepare_v2(
+        connection,
+        season_sql,
+        -1,
+        &season_statement,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        fprintf(stderr, "[Temporadas] %s\n", sqlite3_errmsg(connection));
+        sqlite3_finalize(competition_statement);
+        return result;
+    }
+
+    for (size_t i = 0; i < INITIAL_COMPETITION_COUNT; i++) {
+        const CompetitionSeed *seed = &initial_competitions[i];
+
+        sqlite3_reset(competition_statement);
+        sqlite3_clear_bindings(competition_statement);
+
+        sqlite3_bind_text(competition_statement, 1, seed->name, -1, SQLITE_STATIC);
+        sqlite3_bind_int(competition_statement, 2, seed->type);
+        sqlite3_bind_int(competition_statement, 3, seed->division);
+        sqlite3_bind_int(competition_statement, 4, seed->status);
+        sqlite3_bind_text(competition_statement, 5, seed->country_code, -1, SQLITE_STATIC);
+
+        result = sqlite3_step(competition_statement);
+
+        if (result != SQLITE_DONE) {
+            fprintf(stderr, "[Competiciones] Error con %s: %s\n",
+                seed->name, sqlite3_errmsg(connection));
+            sqlite3_finalize(competition_statement);
+            sqlite3_finalize(season_statement);
+            return result;
+        }
+
+        if (seed->season[0] != '\0') {
+            sqlite3_reset(season_statement);
+            sqlite3_clear_bindings(season_statement);
+
+            sqlite3_bind_text(season_statement, 1, seed->season, -1, SQLITE_STATIC);
+            sqlite3_bind_text(season_statement, 2, seed->country_code, -1, SQLITE_STATIC);
+            sqlite3_bind_text(season_statement, 3, seed->name, -1, SQLITE_STATIC);
+
+            result = sqlite3_step(season_statement);
+
+            if (result != SQLITE_DONE) {
+                fprintf(stderr, "[Temporadas] Error con %s: %s\n",
+                    seed->name, sqlite3_errmsg(connection));
+                sqlite3_finalize(competition_statement);
+                sqlite3_finalize(season_statement);
+                return result;
+            }
         }
     }
 
-    return NULL;
+    sqlite3_finalize(competition_statement);
+    sqlite3_finalize(season_statement);
+
+    printf(
+        "[Competiciones] %zu registros iniciales verificados en SQLite.\n",
+        INITIAL_COMPETITION_COUNT
+    );
+
+    return SQLITE_OK;
+}
+
+size_t competition_repository_get_all(
+    Database *database,
+    Competition *results,
+    size_t capacity
+)
+{
+    if (database == NULL || database_get_connection(database) == NULL) {
+        return 0;
+    }
+
+    char *sql = sqlite3_mprintf(
+        "%s ORDER BY co.name, c.name;",
+        competition_select_sql
+    );
+
+    sqlite3_stmt *statement = NULL;
+    int result = sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    );
+
+    sqlite3_free(sql);
+
+    if (result != SQLITE_OK) {
+        return 0;
+    }
+
+    size_t count = 0;
+
+    while ((result = sqlite3_step(statement)) == SQLITE_ROW) {
+        if (results != NULL && count < capacity) {
+            read_competition(statement, &results[count]);
+        }
+        count++;
+    }
+
+    sqlite3_finalize(statement);
+
+    return result == SQLITE_DONE
+        ? (count < capacity ? count : capacity)
+        : 0;
+}
+
+int competition_repository_get_by_id(
+    Database *database,
+    int id,
+    Competition *result_competition
+)
+{
+    if (database == NULL ||
+        database_get_connection(database) == NULL ||
+        result_competition == NULL) {
+        return SQLITE_MISUSE;
+    }
+
+    char *sql = sqlite3_mprintf(
+        "%s WHERE c.id = ?1 LIMIT 1;",
+        competition_select_sql
+    );
+
+    sqlite3_stmt *statement = NULL;
+    int result = sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    );
+
+    sqlite3_free(sql);
+
+    if (result != SQLITE_OK) {
+        return result;
+    }
+
+    sqlite3_bind_int(statement, 1, id);
+    result = sqlite3_step(statement);
+
+    if (result == SQLITE_ROW) {
+        read_competition(statement, result_competition);
+        result = SQLITE_OK;
+    } else if (result == SQLITE_DONE) {
+        result = SQLITE_NOTFOUND;
+    }
+
+    sqlite3_finalize(statement);
+    return result;
 }
 
 size_t competition_repository_get_by_country(
+    Database *database,
     const char *country_code,
-    const Competition **results,
+    Competition *results,
     size_t capacity
 )
 {
-    size_t found = 0;
-
-    if (country_code == NULL ||
-        results == NULL ||
-        capacity == 0) {
+    if (database == NULL ||
+        database_get_connection(database) == NULL ||
+        country_code == NULL) {
         return 0;
     }
 
-    for (size_t i = 0; i < COMPETITION_COUNT; i++) {
+    char *sql = sqlite3_mprintf(
+        "%s WHERE co.code = ?1 ORDER BY c.division, c.name;",
+        competition_select_sql
+    );
 
-        if (strcmp(
-            competitions[i].country_code,
-            country_code
-        ) == 0) {
+    sqlite3_stmt *statement = NULL;
+    int result = sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    );
 
-            if (found < capacity) {
-                results[found] = &competitions[i];
-            }
+    sqlite3_free(sql);
 
-            found++;
-        }
+    if (result != SQLITE_OK) {
+        return 0;
     }
 
-    return found < capacity ? found : capacity;
+    sqlite3_bind_text(statement, 1, country_code, -1, SQLITE_TRANSIENT);
+
+    size_t count = 0;
+
+    while ((result = sqlite3_step(statement)) == SQLITE_ROW) {
+        if (results != NULL && count < capacity) {
+            read_competition(statement, &results[count]);
+        }
+        count++;
+    }
+
+    sqlite3_finalize(statement);
+
+    return result == SQLITE_DONE
+        ? (count < capacity ? count : capacity)
+        : 0;
 }
 
 size_t competition_repository_get_by_type(
+    Database *database,
     CompetitionType type,
-    const Competition **results,
+    Competition *results,
     size_t capacity
 )
 {
-    size_t found = 0;
-
-    if (results == NULL || capacity == 0) {
+    if (database == NULL || database_get_connection(database) == NULL) {
         return 0;
     }
 
-    for (size_t i = 0; i < COMPETITION_COUNT; i++) {
+    char *sql = sqlite3_mprintf(
+        "%s WHERE c.type = ?1 ORDER BY co.name, c.name;",
+        competition_select_sql
+    );
 
-        if (competitions[i].type == type) {
+    sqlite3_stmt *statement = NULL;
+    int result = sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    );
 
-            if (found < capacity) {
-                results[found] = &competitions[i];
-            }
+    sqlite3_free(sql);
 
-            found++;
-        }
+    if (result != SQLITE_OK) {
+        return 0;
     }
 
-    return found < capacity ? found : capacity;
+    sqlite3_bind_int(statement, 1, type);
+
+    size_t count = 0;
+
+    while ((result = sqlite3_step(statement)) == SQLITE_ROW) {
+        if (results != NULL && count < capacity) {
+            read_competition(statement, &results[count]);
+        }
+        count++;
+    }
+
+    sqlite3_finalize(statement);
+
+    return result == SQLITE_DONE
+        ? (count < capacity ? count : capacity)
+        : 0;
 }

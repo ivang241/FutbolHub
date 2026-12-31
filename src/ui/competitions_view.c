@@ -160,15 +160,14 @@ static GtkWidget *create_country_expander(
     GtkWidget *content;
     GtkWidget *empty;
 
-    const Competition *competitions[COMPETITIONS_PER_COUNTRY];
+    Competition competitions[COMPETITIONS_PER_COUNTRY];
 
-    size_t count = competition_repository_get_by_country(
-        country->code,
-        competitions,
-        COMPETITIONS_PER_COUNTRY
-    );
-
-    (void)database;
+size_t count = competition_repository_get_by_country(
+    database,
+    country->code,
+    competitions,
+    COMPETITIONS_PER_COUNTRY
+);
 
     expander = gtk_expander_new(NULL);
 
@@ -207,7 +206,7 @@ static GtkWidget *create_country_expander(
     } else {
         for (size_t i = 0; i < count; i++) {
             GtkWidget *entry = create_competition_card(
-                competitions[i]
+                &competitions[i]
             );
 
             gtk_box_append(GTK_BOX(content), entry);
@@ -297,8 +296,13 @@ GtkWidget *competitions_view_create(Database *database)
         G_N_ELEMENTS(countries)
     );
 
-    size_t competition_count = 0;
-    competition_repository_get_all(&competition_count);
+    Competition all_competitions[256];
+
+    size_t competition_count = competition_repository_get_all(
+        database,
+        all_competitions,
+        G_N_ELEMENTS(all_competitions)
+    );
 
     AccordionContext *context = g_new0(
         AccordionContext,

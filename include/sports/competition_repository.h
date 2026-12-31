@@ -4,25 +4,36 @@
 
 #include <stddef.h>
 
+#include "database/database.h"
 #include "sports/competition.h"
 
-const Competition *competition_repository_get_all(
-    size_t *count
+/* Inserta las competiciones iniciales si todavía no existen. */
+int competition_repository_seed(Database *database);
+
+/* Consultas desde SQLite. */
+size_t competition_repository_get_all(
+    Database *database,
+    Competition *results,
+    size_t capacity
 );
 
-const Competition *competition_repository_get_by_id(
-    int id
+int competition_repository_get_by_id(
+    Database *database,
+    int id,
+    Competition *result
 );
 
 size_t competition_repository_get_by_country(
+    Database *database,
     const char *country_code,
-    const Competition **results,
+    Competition *results,
     size_t capacity
 );
 
 size_t competition_repository_get_by_type(
+    Database *database,
     CompetitionType type,
-    const Competition **results,
+    Competition *results,
     size_t capacity
 );
 

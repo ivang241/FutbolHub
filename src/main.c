@@ -5,6 +5,7 @@
 #include "ui/window.h"
 #include "database/database.h"
 #include "database/database_migrations.h"
+#include "sports/competition_repository.h"
 
 static Database database = {0};
 
@@ -68,11 +69,18 @@ int main(int argc, char **argv)
     }
 
     if (country_repository_seed(&database) != SQLITE_OK) {
-    g_printerr("No se pudieron inicializar los países.\n");
+        g_printerr("No se pudieron inicializar los países.\n");
 
-    database_close(&database);
-    return EXIT_FAILURE;
-}
+        database_close(&database);
+        return EXIT_FAILURE;
+    }
+
+    if (competition_repository_seed(&database) != SQLITE_OK) {
+        g_printerr("No se pudieron inicializar las competiciones.\n");
+
+        database_close(&database);
+        return EXIT_FAILURE;
+    }
 
     g_print("Migraciones verificadas correctamente.\n");
 
