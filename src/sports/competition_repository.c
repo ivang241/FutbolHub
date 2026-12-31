@@ -100,13 +100,19 @@ static void read_competition(
         sizeof(competition->season),
         sqlite3_column_text(statement, 6)
     );
+
+    copy_text(
+        competition->confederation,
+        sizeof(competition->confederation),
+        sqlite3_column_text(statement, 7)
+    );
 }
 
 static const char *competition_select_sql =
-    "SELECT c.id, co.code, c.name, c.type, c.division, c.status, "
-    "COALESCE(s.name, '') "
+    "SELECT c.id, COALESCE(co.code, ''), c.name, c.type, c.division, c.status, "
+    "COALESCE(s.name, ''), COALESCE(c.confederation, '') "
     "FROM competitions c "
-    "JOIN countries co ON co.id = c.country_id "
+    "LEFT JOIN countries co ON co.id = c.country_id "
     "LEFT JOIN seasons s ON s.competition_id = c.id "
     "AND s.is_current = 1 ";
 
@@ -599,4 +605,132 @@ int competition_repository_add_season(
     }
 
     return result;
+}
+
+size_t competition_repository_get_international(
+    Database *database,
+    Competition *results,
+    size_t capacity
+)
+{
+    if (database == NULL ||
+        database_get_connection(database) == NULL) {
+        return 0;
+    }
+
+    const char *sql =
+        "SELECT "
+        "c.id, "
+        "COALESCE(co.code, ''), "
+        "c.name, "
+        "c.type, "
+        "c.division, "
+        "c.status, "
+        "COALESCE(s.name, '') "
+        "FROM competitions c "
+        "LEFT JOIN countries co ON co.id = c.country_id "
+        "LEFT JOIN seasons s "
+        "ON s.competition_id = c.id AND s.is_current = 1 "
+        "WHERE c.country_id IS NULL "
+        "ORDER BY c.name;";
+
+    sqlite3_stmt *statement = NULL;
+
+    int result = sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        return 0;
+    }
+
+    size_t count = 0;
+
+    while ((result = sqlite3_step(statement)) == SQLITE_ROW) {
+        if (results != NULL && count < capacity) {
+            read_competition(statement, &results[count]);
+        }
+
+        count++;
+    }
+
+    sqlite3_finalize(statement);
+
+    return result == SQLITE_DONE
+        ? (count < capacity ? count : capacity)
+        : 0;
+}
+
+size_t competition_repository_get_by_confederation(
+    Database *database,
+    const char *confederation,
+    Competition *results,
+    size_t capacity
+)
+{
+    if (database == NULL ||
+        database_get_connection(database) == NULL ||
+        confederation == NULL) {
+        return 0;
+    }
+
+    const char *sql =
+        "SELECT "
+        "c.id, "
+        "COALESCE(co.code, ''), "
+        "c.name, "
+        "c.type, "
+        "c.division, "
+        "c.status, "
+        "COALESCE(s.name, ''), "
+        "COALESCE(c.confederation, '') "
+        "FROM competitions c "
+        "LEFT JOIN countries co ON co.id = c.country_id "
+        "LEFT JOIN seasons s "
+        "ON s.competition_id = c.id AND s.is_current = 1 "
+        "WHERE c.country_id IS NULL "
+        "AND c.confederation = ?1 "
+        "ORDER BY c.name;";
+
+    sqlite3_stmt *statement = NULL;
+
+    int result = sqlite3_prepare_v2(
+        database_get_connection(database),
+        sql,
+        -1,
+        &statement,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        return 0;
+    }
+
+    sqlite3_bind_text(
+        statement,
+        1,
+        confederation,
+        -1,
+        SQLITE_TRANSIENT
+    );
+
+    size_t count = 0;
+
+    while ((result = sqlite3_step(statement)) == SQLITE_ROW) {
+        if (results != NULL && count < capacity) {
+            read_competition(statement, &results[count]);
+        }
+
+        count++;
+    }
+
+    sqlite3_finalize(statement);
+
+    return result == SQLITE_DONE
+        ? (count < capacity ? count : capacity)
+        : 0;
 }

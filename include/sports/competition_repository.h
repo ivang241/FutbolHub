@@ -50,4 +50,17 @@ int competition_repository_add_season(
     int is_current
 );
 
+size_t competition_repository_get_international(
+    Database *database,
+    Competition *results,
+    size_t capacity
+);
+
+size_t competition_repository_get_by_confederation(
+    Database *database,
+    const char *confederation,
+    Competition *results,
+    size_t capacity
+);
+
 #endif

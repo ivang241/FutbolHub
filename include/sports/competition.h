@@ -21,6 +21,8 @@ typedef struct {
 
     char country_code[4];
 
+    char confederation[16];
+
     char name[100];
 
     CompetitionType type;

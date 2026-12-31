@@ -280,29 +280,82 @@ static GtkWidget *create_region_section(
     return section;
 }
 
+static GtkWidget *create_confederation_section(
+    Database *database,
+    const char *code,
+    const char *name,
+    const char *description
+)
+{
+    GtkWidget *section;
+    GtkWidget *header;
+    GtkWidget *title;
+    GtkWidget *subtitle;
+    GtkWidget *competitions_box;
+
+    Competition competitions[32];
+
+    size_t count = competition_repository_get_by_confederation(
+        database,
+        code,
+        competitions,
+        G_N_ELEMENTS(competitions)
+    );
+
+    if (count == 0) {
+        return NULL;
+    }
+
+    section = gtk_box_new(
+        GTK_ORIENTATION_VERTICAL,
+        12
+    );
+
+    header = gtk_box_new(
+        GTK_ORIENTATION_VERTICAL,
+        5
+    );
+
+    title = gtk_label_new(name);
+    gtk_widget_add_css_class(title, "region-title");
+    gtk_widget_set_halign(title, GTK_ALIGN_START);
+
+    subtitle = gtk_label_new(description);
+    gtk_widget_add_css_class(subtitle, "page-subtitle");
+    gtk_widget_set_halign(subtitle, GTK_ALIGN_START);
+
+    competitions_box = gtk_box_new(
+        GTK_ORIENTATION_VERTICAL,
+        9
+    );
+
+    for (size_t i = 0; i < count; i++) {
+        GtkWidget *entry = create_competition_card(
+            &competitions[i]
+        );
+
+        gtk_box_append(
+            GTK_BOX(competitions_box),
+            entry
+        );
+    }
+
+    gtk_box_append(GTK_BOX(header), title);
+    gtk_box_append(GTK_BOX(header), subtitle);
+
+    gtk_box_append(GTK_BOX(section), header);
+    gtk_box_append(GTK_BOX(section), competitions_box);
+
+    return section;
+}
+
 GtkWidget *competitions_view_create(Database *database)
 {
     GtkWidget *view;
     GtkWidget *header;
     GtkWidget *title;
     GtkWidget *subtitle;
-    GtkWidget *summary;
 
-    Country countries[COUNTRIES_PER_REGION * 6];
-
-    size_t country_count = country_repository_get_all(
-        database,
-        countries,
-        G_N_ELEMENTS(countries)
-    );
-
-    Competition all_competitions[256];
-
-    size_t competition_count = competition_repository_get_all(
-        database,
-        all_competitions,
-        G_N_ELEMENTS(all_competitions)
-    );
 
     AccordionContext *context = g_new0(
         AccordionContext,
@@ -325,25 +378,103 @@ GtkWidget *competitions_view_create(Database *database)
     gtk_widget_add_css_class(subtitle, "page-subtitle");
     gtk_widget_set_halign(subtitle, GTK_ALIGN_START);
 
-    char *summary_text = g_strdup_printf(
-        "%zu países · %zu competiciones registradas",
-        country_count,
-        competition_count
-    );
-
-    summary = gtk_label_new(summary_text);
-    g_free(summary_text);
-
-    gtk_widget_add_css_class(summary, "competition-summary");
-    gtk_widget_set_halign(summary, GTK_ALIGN_START);
-
     header = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
 
     gtk_box_append(GTK_BOX(header), title);
     gtk_box_append(GTK_BOX(header), subtitle);
-    gtk_box_append(GTK_BOX(header), summary);
 
-    gtk_box_append(GTK_BOX(view), header);
+        gtk_box_append(GTK_BOX(view), header);
+
+
+    /*
+     * COMPETICIONES INTERNACIONALES
+     */
+
+    GtkWidget *international_title = gtk_label_new(
+        "Competiciones internacionales"
+    );
+
+    gtk_widget_add_css_class(
+        international_title,
+        "page-title"
+    );
+
+    gtk_widget_set_halign(
+        international_title,
+        GTK_ALIGN_START
+    );
+
+    gtk_box_append(
+        GTK_BOX(view),
+        international_title
+    );
+
+    GtkWidget *uefa = create_confederation_section(
+        database,
+        "UEFA",
+        "UEFA · Europa",
+        "Competiciones europeas de clubes."
+    );
+
+    GtkWidget *conmebol = create_confederation_section(
+        database,
+        "CONMEBOL",
+        "CONMEBOL · Sudamérica",
+        "Competiciones sudamericanas de clubes."
+    );
+
+    GtkWidget *concacaf = create_confederation_section(
+        database,
+        "CONCACAF",
+        "CONCACAF · Norteamérica, Centroamérica y Caribe",
+        "Competiciones de clubes de la región."
+    );
+
+    GtkWidget *fifa = create_confederation_section(
+        database,
+        "FIFA",
+        "FIFA · Mundial",
+        "Competiciones internacionales organizadas por FIFA."
+    );
+
+    if (uefa != NULL) {
+        gtk_box_append(GTK_BOX(view), uefa);
+    }
+
+    if (conmebol != NULL) {
+        gtk_box_append(GTK_BOX(view), conmebol);
+    }
+
+    if (concacaf != NULL) {
+        gtk_box_append(GTK_BOX(view), concacaf);
+    }
+
+    if (fifa != NULL) {
+        gtk_box_append(GTK_BOX(view), fifa);
+    }
+
+    /*
+     * COMPETICIONES NACIONALES
+     */
+
+    GtkWidget *national_title = gtk_label_new(
+        "Competiciones nacionales"
+    );
+
+    gtk_widget_add_css_class(
+        national_title,
+        "page-title"
+    );
+
+    gtk_widget_set_halign(
+        national_title,
+        GTK_ALIGN_START
+    );
+
+    gtk_box_append(
+        GTK_BOX(view),
+        national_title
+    );
 
     for (int region = REGION_NORTH_AMERICA;
          region <= REGION_OCEANIA;
