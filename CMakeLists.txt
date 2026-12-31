@@ -46,6 +46,7 @@ add_executable(FutbolHub
     src/ui/calendar_view.c
     src/ui/competitions_view.c
     src/ui/scroll_view.c
+    src/ui/competition_detail_view.c
 
 )
 

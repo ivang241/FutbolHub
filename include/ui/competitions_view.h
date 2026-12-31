@@ -6,6 +6,9 @@
 
 #include "database/database.h"
 
-GtkWidget *competitions_view_create(Database *database);
+GtkWidget *competitions_view_create(
+    Database *database,
+    GtkStack *stack
+);
 
 #endif

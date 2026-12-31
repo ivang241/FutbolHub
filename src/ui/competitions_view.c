@@ -6,17 +6,20 @@
 #include "sports/country.h"
 #include "sports/country_repository.h"
 #include "ui/scroll_view.h"
+#include "ui/competition_detail_view.h"
 
 #define COUNTRIES_PER_REGION 32
 #define COMPETITIONS_PER_COUNTRY 32
 
 typedef struct {
     GPtrArray *expanders;
-} AccordionContext;
+    Database *database;
+    GtkStack *stack;
+} CompetitionViewContext;
 
 static void accordion_context_free(gpointer data)
 {
-    AccordionContext *context = data;
+    CompetitionViewContext *context = data;
 
     if (context->expanders != NULL) {
         g_ptr_array_unref(context->expanders);
@@ -34,7 +37,7 @@ static void on_country_expanded(
     (void)pspec;
 
     GtkExpander *selected = GTK_EXPANDER(object);
-    AccordionContext *context = user_data;
+    CompetitionViewContext *context = user_data;
 
     if (!gtk_expander_get_expanded(selected)) {
         return;
@@ -52,8 +55,126 @@ static void on_country_expanded(
     }
 }
 
+static void on_competition_clicked(
+    GtkButton *button,
+    gpointer user_data
+)
+{
+    CompetitionViewContext *context = user_data;
+
+    int competition_id = GPOINTER_TO_INT(
+        g_object_get_data(
+            G_OBJECT(button),
+            "competition-id"
+        )
+    );
+
+    g_signal_connect(
+    button,
+    "clicked",
+    G_CALLBACK(on_competition_clicked),
+    context
+);
+
+    if (competition_id <= 0) {
+        return;
+    }
+
+    GtkWidget *previous_page = gtk_stack_get_child_by_name(
+        context->stack,
+        "competition-detail"
+    );
+
+    if (previous_page != NULL) {
+        gtk_stack_remove(
+            context->stack,
+            previous_page
+        );
+    }
+
+    GtkWidget *detail_page = competition_detail_view_create(
+        context->database,
+        competition_id,
+        context->stack
+    );
+
+    if (detail_page == NULL) {
+        g_warning(
+            "No se pudo cargar la competición con ID %d.",
+            competition_id
+        );
+        return;
+    }
+
+    gtk_stack_add_named(
+        context->stack,
+        detail_page,
+        "competition-detail"
+    );
+
+    gtk_stack_set_visible_child_name(
+        context->stack,
+        "competition-detail"
+    );
+}
+
+static void on_competition_card_clicked(
+    GtkButton *button,
+    gpointer user_data
+)
+{
+    CompetitionViewContext *context = user_data;
+
+    int competition_id = GPOINTER_TO_INT(
+        g_object_get_data(
+            G_OBJECT(button),
+            "competition-id"
+        )
+    );
+
+    if (competition_id <= 0) {
+        return;
+    }
+
+    GtkWidget *existing_detail =
+        gtk_stack_get_child_by_name(
+            context->stack,
+            "competition-detail"
+        );
+
+    if (existing_detail != NULL) {
+        gtk_stack_remove(
+            context->stack,
+            existing_detail
+        );
+    }
+
+    GtkWidget *detail_view =
+        competition_detail_view_create(
+            context->database,
+            competition_id,
+            context->stack
+        );
+
+    if (detail_view == NULL) {
+        return;
+    }
+
+    gtk_stack_add_named(
+        context->stack,
+        detail_view,
+        "competition-detail"
+    );
+
+    gtk_stack_set_visible_child_name(
+        context->stack,
+        "competition-detail"
+    );
+}
+
 static GtkWidget *create_competition_card(
-    const Competition *competition
+    const Competition *competition,
+    CompetitionViewContext *context
 )
 {
     GtkWidget *button;
@@ -144,13 +265,20 @@ static GtkWidget *create_competition_card(
         GINT_TO_POINTER(competition->id)
     );
 
+    g_signal_connect(
+    button,
+    "clicked",
+    G_CALLBACK(on_competition_card_clicked),
+    context
+);
+
     return button;
 }
 
 static GtkWidget *create_country_expander(
     Database *database,
     const Country *country,
-    AccordionContext *context
+    CompetitionViewContext *context
 )
 {
     GtkWidget *expander;
@@ -206,7 +334,8 @@ size_t count = competition_repository_get_by_country(
     } else {
         for (size_t i = 0; i < count; i++) {
             GtkWidget *entry = create_competition_card(
-                &competitions[i]
+                &competitions[i],
+                context
             );
 
             gtk_box_append(GTK_BOX(content), entry);
@@ -233,7 +362,7 @@ size_t count = competition_repository_get_by_country(
 static GtkWidget *create_region_section(
     Database *database,
     CountryRegion region,
-    AccordionContext *context
+    CompetitionViewContext *context
 )
 {
     GtkWidget *section;
@@ -284,7 +413,8 @@ static GtkWidget *create_confederation_section(
     Database *database,
     const char *code,
     const char *name,
-    const char *description
+    const char *description,
+    CompetitionViewContext *context
 )
 {
     GtkWidget *section;
@@ -331,7 +461,8 @@ static GtkWidget *create_confederation_section(
 
     for (size_t i = 0; i < count; i++) {
         GtkWidget *entry = create_competition_card(
-            &competitions[i]
+            &competitions[i],
+            context
         );
 
         gtk_box_append(
@@ -349,7 +480,10 @@ static GtkWidget *create_confederation_section(
     return section;
 }
 
-GtkWidget *competitions_view_create(Database *database)
+GtkWidget *competitions_view_create(
+    Database *database,
+    GtkStack *stack
+)
 {
     GtkWidget *view;
     GtkWidget *header;
@@ -357,12 +491,14 @@ GtkWidget *competitions_view_create(Database *database)
     GtkWidget *subtitle;
 
 
-    AccordionContext *context = g_new0(
-        AccordionContext,
-        1
-    );
+    CompetitionViewContext *context = g_new0(
+    CompetitionViewContext,
+    1
+);
 
-    context->expanders = g_ptr_array_new();
+context->expanders = g_ptr_array_new();
+context->database = database;
+context->stack = stack;
 
     view = gtk_box_new(GTK_ORIENTATION_VERTICAL, 26);
     gtk_widget_add_css_class(view, "home-view");
@@ -413,28 +549,32 @@ GtkWidget *competitions_view_create(Database *database)
         database,
         "UEFA",
         "UEFA · Europa",
-        "Competiciones europeas de clubes."
+        "Competiciones europeas de clubes.",
+        context
     );
 
     GtkWidget *conmebol = create_confederation_section(
         database,
         "CONMEBOL",
         "CONMEBOL · Sudamérica",
-        "Competiciones sudamericanas de clubes."
+        "Competiciones sudamericanas de clubes.",
+        context
     );
 
     GtkWidget *concacaf = create_confederation_section(
         database,
         "CONCACAF",
         "CONCACAF · Norteamérica, Centroamérica y Caribe",
-        "Competiciones de clubes de la región."
+        "Competiciones de clubes de la región.",
+        context
     );
 
     GtkWidget *fifa = create_confederation_section(
         database,
         "FIFA",
         "FIFA · Mundial",
-        "Competiciones internacionales organizadas por FIFA."
+        "Competiciones internacionales organizadas por FIFA.",
+        context
     );
 
     if (uefa != NULL) {

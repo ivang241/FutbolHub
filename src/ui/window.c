@@ -174,7 +174,7 @@ GtkWidget *window_create(
 
     gtk_stack_add_named(
         GTK_STACK(content),
-        competitions_view_create(database),
+        competitions_view_create(database, GTK_STACK(content)),
         "competitions"
     );
 
