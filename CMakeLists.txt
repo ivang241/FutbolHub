@@ -31,6 +31,14 @@ add_executable(FutbolHub
     src/ui/live_view.c
     src/ui/search_view.c
     src/ui/calendar_view.c
+
+    # Country domain
+    src/sports/country.c
+    src/sports/country_repository.c
+
+    # Competition domain
+    src/sports/competition.c
+    src/sports/competition_repository.c
 )
 
 
