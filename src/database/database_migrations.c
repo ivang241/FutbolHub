@@ -200,7 +200,8 @@ int database_migrations_run(
         const char *name;
         const char *filename;
     } migrations[] = {
-        {1, "initial_schema", "001_initial_schema.sql"}
+        {1, "initial_schema", "001_initial_schema.sql"},
+        {2, "competition_constraints", "002_competition_constraints.sql"}
     };
 
     size_t count = sizeof(migrations) / sizeof(migrations[0]);

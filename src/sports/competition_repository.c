@@ -413,3 +413,190 @@ size_t competition_repository_get_by_type(
         ? (count < capacity ? count : capacity)
         : 0;
 }
+
+
+int competition_repository_create(
+    Database *database,
+    const Competition *competition,
+    int *created_id
+)
+{
+    if (database == NULL ||
+        database_get_connection(database) == NULL ||
+        competition == NULL ||
+        competition->country_code[0] == '\0' ||
+        competition->name[0] == '\0') {
+        return SQLITE_MISUSE;
+    }
+
+    if (competition->type < COMPETITION_LEAGUE ||
+        competition->type > COMPETITION_INTERNATIONAL ||
+        competition->status < COMPETITION_ACTIVE ||
+        competition->status > COMPETITION_HISTORICAL ||
+        competition->division < 0) {
+        return SQLITE_CONSTRAINT;
+    }
+
+    sqlite3 *connection = database_get_connection(database);
+    sqlite3_stmt *statement = NULL;
+
+    const char *sql =
+        "INSERT INTO competitions "
+        "(country_id, name, type, division, status) "
+        "SELECT id, ?1, ?2, ?3, ?4 "
+        "FROM countries WHERE code = ?5;";
+
+    int result = sqlite3_prepare_v2(
+        connection,
+        sql,
+        -1,
+        &statement,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        return result;
+    }
+
+    sqlite3_bind_text(
+        statement, 1, competition->name, -1, SQLITE_TRANSIENT
+    );
+
+    sqlite3_bind_int(statement, 2, competition->type);
+    sqlite3_bind_int(statement, 3, competition->division);
+    sqlite3_bind_int(statement, 4, competition->status);
+
+    sqlite3_bind_text(
+        statement, 5, competition->country_code, -1, SQLITE_TRANSIENT
+    );
+
+    result = sqlite3_step(statement);
+
+    if (result == SQLITE_DONE) {
+        if (sqlite3_changes(connection) == 0) {
+            result = SQLITE_NOTFOUND;
+        } else {
+            if (created_id != NULL) {
+                *created_id = (int)sqlite3_last_insert_rowid(connection);
+            }
+
+            result = SQLITE_OK;
+        }
+    }
+
+    sqlite3_finalize(statement);
+    return result;
+}
+
+int competition_repository_add_season(
+    Database *database,
+    int competition_id,
+    const char *season_name,
+    int is_current
+)
+{
+    if (database == NULL ||
+        database_get_connection(database) == NULL ||
+        competition_id <= 0 ||
+        season_name == NULL ||
+        season_name[0] == '\0' ||
+        (is_current != 0 && is_current != 1)) {
+        return SQLITE_MISUSE;
+    }
+
+    sqlite3 *connection = database_get_connection(database);
+    int result = sqlite3_exec(
+        connection,
+        "BEGIN IMMEDIATE;",
+        NULL,
+        NULL,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        return result;
+    }
+
+    sqlite3_stmt *statement = NULL;
+
+    if (is_current) {
+        const char *update_sql =
+            "UPDATE seasons SET is_current = 0 "
+            "WHERE competition_id = ?1 AND is_current = 1;";
+
+        result = sqlite3_prepare_v2(
+            connection,
+            update_sql,
+            -1,
+            &statement,
+            NULL
+        );
+
+        if (result == SQLITE_OK) {
+            sqlite3_bind_int(statement, 1, competition_id);
+            result = sqlite3_step(statement);
+
+            if (result == SQLITE_DONE) {
+                result = SQLITE_OK;
+            }
+        }
+
+        sqlite3_finalize(statement);
+        statement = NULL;
+
+        if (result != SQLITE_OK) {
+            sqlite3_exec(connection, "ROLLBACK;", NULL, NULL, NULL);
+            return result;
+        }
+    }
+
+    const char *insert_sql =
+        "INSERT INTO seasons "
+        "(competition_id, name, is_current) "
+        "VALUES (?1, ?2, ?3);";
+
+    result = sqlite3_prepare_v2(
+        connection,
+        insert_sql,
+        -1,
+        &statement,
+        NULL
+    );
+
+    if (result == SQLITE_OK) {
+        sqlite3_bind_int(statement, 1, competition_id);
+
+        sqlite3_bind_text(
+            statement, 2, season_name, -1, SQLITE_TRANSIENT
+        );
+
+        sqlite3_bind_int(statement, 3, is_current);
+
+        result = sqlite3_step(statement);
+
+        if (result == SQLITE_DONE) {
+            result = SQLITE_OK;
+        }
+    }
+
+    sqlite3_finalize(statement);
+
+    if (result != SQLITE_OK) {
+        sqlite3_exec(connection, "ROLLBACK;", NULL, NULL, NULL);
+        return result;
+    }
+
+    result = sqlite3_exec(
+        connection,
+        "COMMIT;",
+        NULL,
+        NULL,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        sqlite3_exec(connection, "ROLLBACK;", NULL, NULL, NULL);
+    }
+
+    return result;
+}
