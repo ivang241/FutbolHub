@@ -3,6 +3,6 @@
 
 #include <gtk/gtk.h>
 
-GtkWidget *sidebar_create(void);
+GtkWidget *sidebar_create(GtkStack *stack);
 
 #endif

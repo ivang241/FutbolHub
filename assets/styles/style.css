@@ -127,3 +127,23 @@ button.nav-button.active {
     font-size: 10px;
     font-weight: bold;
 }
+
+
+/* Navigation improvements */
+
+.nav-button {
+    min-height: 42px;
+    transition: background-color 150ms ease;
+}
+
+.nav-button.active {
+    background-color: #173b31;
+    color: #55d69b;
+    border: 1px solid #245b46;
+}
+
+/* Stack pages */
+
+.home-view {
+    background-color: #101218;
+}
