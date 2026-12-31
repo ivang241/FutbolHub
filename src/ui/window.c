@@ -2,6 +2,7 @@
 #include "ui/window.h"
 #include "ui/sidebar.h"
 #include "ui/home_view.h"
+#include "ui/topbar.h"
 
 static GtkWidget *create_placeholder_page(
     const char *title_text,
@@ -33,9 +34,12 @@ static GtkWidget *create_placeholder_page(
 GtkWidget *window_create(GtkApplication *app)
 {
     GtkWidget *window;
-    GtkWidget *layout;
+    GtkWidget *root;
+    GtkWidget *body;
     GtkWidget *sidebar;
     GtkWidget *content;
+    GtkWidget *topbar;
+
     GtkCssProvider *provider;
 
     window = gtk_application_window_new(app);
@@ -51,7 +55,32 @@ GtkWidget *window_create(GtkApplication *app)
         750
     );
 
-    layout = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    /* Root layout */
+
+    root = gtk_box_new(
+        GTK_ORIENTATION_VERTICAL,
+        0
+    );
+
+    /* Topbar */
+
+    topbar = topbar_create();
+
+    gtk_box_append(
+        GTK_BOX(root),
+        topbar
+    );
+
+    /* Main body */
+
+    body = gtk_box_new(
+        GTK_ORIENTATION_HORIZONTAL,
+        0
+    );
+
+    gtk_widget_set_vexpand(body, TRUE);
+
+    /* Content stack */
 
     content = gtk_stack_new();
 
@@ -110,12 +139,21 @@ GtkWidget *window_create(GtkApplication *app)
         "favorites"
     );
 
+    /* Sidebar */
+
     sidebar = sidebar_create(GTK_STACK(content));
 
-    gtk_box_append(GTK_BOX(layout), sidebar);
-    gtk_box_append(GTK_BOX(layout), content);
+    gtk_box_append(GTK_BOX(body), sidebar);
+    gtk_box_append(GTK_BOX(body), content);
 
-    gtk_window_set_child(GTK_WINDOW(window), layout);
+    gtk_box_append(GTK_BOX(root), body);
+
+    gtk_window_set_child(
+        GTK_WINDOW(window),
+        root
+    );
+
+    /* Load CSS */
 
     provider = gtk_css_provider_new();
 

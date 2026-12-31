@@ -147,3 +147,86 @@ button.nav-button.active {
 .home-view {
     background-color: #101218;
 }
+
+
+
+
+
+/* =================================
+   TOPBAR
+================================= */
+
+.topbar {
+    background-color: #171b24;
+
+    min-height: 70px;
+
+    padding: 0 28px;
+
+    border-bottom: 1px solid #282e3a;
+}
+
+.topbar-brand {
+    color: #ffffff;
+
+    font-size: 20px;
+    font-weight: bold;
+}
+
+/* Search field */
+
+.topbar-search {
+    background-color: #202633;
+    color: #ffffff;
+
+    border: 1px solid #303a49;
+    border-radius: 8px;
+
+    box-shadow: none;
+}
+
+.topbar-search:focus-within {
+    border-color: #36a879;
+}
+
+.topbar-search image {
+    color: #929cac;
+}
+
+.topbar-search text {
+    color: #ffffff;
+}
+
+.topbar-search text selection {
+    background-color: #245b46;
+    color: #ffffff;
+}
+
+.topbar-date {
+    color: #aab3c2;
+
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Connection status */
+
+.connection-status {
+    background-color: #20352d;
+
+    border-radius: 6px;
+
+    padding: 7px 10px;
+}
+
+.status-indicator {
+    color: #55d69b;
+    font-size: 10px;
+}
+
+.status-label {
+    color: #55d69b;
+
+    font-size: 10px;
+    font-weight: bold;
+}

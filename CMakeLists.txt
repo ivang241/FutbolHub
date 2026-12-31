@@ -20,6 +20,7 @@ add_executable(FutbolHub
     src/ui/sidebar.c
     src/ui/home_view.c
     src/ui/match_card.c
+    src/ui/topbar.c
 )
 
 target_include_directories(FutbolHub PRIVATE
