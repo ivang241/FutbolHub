@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(FutbolHub
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "Native football streaming research application"
     LANGUAGES C
 )
@@ -12,10 +12,16 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 find_package(PkgConfig REQUIRED)
+
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4)
+pkg_check_modules(SQLITE3 REQUIRED IMPORTED_TARGET sqlite3)
 
 add_executable(FutbolHub
     src/main.c
+
+    # Database
+    src/database/database.c
+    src/database/database_migrations.c
 
     # Core sports
     src/sports/match.c
@@ -38,16 +44,24 @@ add_executable(FutbolHub
     src/ui/live_view.c
     src/ui/search_view.c
     src/ui/calendar_view.c
-    src/ui/countries_view.c
+    src/ui/competitions_view.c
     src/ui/scroll_view.c
+
+    src/database/database.c
+    src/database/database_migrations.c
 )
 
 target_include_directories(FutbolHub PRIVATE
     ${CMAKE_SOURCE_DIR}/include
 )
 
+target_compile_definitions(FutbolHub PRIVATE
+    FUTBOLHUB_MIGRATIONS_DIR="${CMAKE_SOURCE_DIR}/database/migrations"
+)
+
 target_link_libraries(FutbolHub PRIVATE
     PkgConfig::GTK4
+    PkgConfig::SQLITE3
 )
 
 target_compile_options(FutbolHub PRIVATE
@@ -56,3 +70,4 @@ target_compile_options(FutbolHub PRIVATE
 )
 
 file(COPY assets DESTINATION ${CMAKE_BINARY_DIR})
+file(COPY database DESTINATION ${CMAKE_BINARY_DIR})

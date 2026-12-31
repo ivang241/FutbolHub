@@ -421,3 +421,182 @@ scrollbar slider:active {
     background-color: #c42b1c;
     color: #ffffff;
 }
+
+
+
+/* =================================
+   COMPETITIONS
+================================= */
+
+.competition-summary {
+    color: #55d69b;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.competition-card {
+    background-color: #1a202b;
+    border: 1px solid #293241;
+    border-radius: 12px;
+    padding: 18px;
+    min-height: 110px;
+
+    transition: background-color 150ms ease,
+                border-color 150ms ease;
+}
+
+.competition-card:hover {
+    background-color: #222a37;
+    border-color: #36a879;
+}
+
+.competition-name {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.competition-type {
+    background-color: #252f3d;
+    color: #aab3c2;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.competition-detail {
+    color: #929cac;
+    font-size: 11px;
+}
+
+.competition-active {
+    background-color: #20352d;
+    color: #69d6a0;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.competition-inactive {
+    background-color: #3b2025;
+    color: #ff747e;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+
+/* =================================
+   COMPETITION COUNTRY ACCORDION
+================================= */
+
+.country-expander {
+    background-color: #1a202b;
+    border: 1px solid #293241;
+    border-radius: 10px;
+    padding: 15px 18px;
+}
+
+.country-expander:hover {
+    background-color: #202936;
+    border-color: #394b5d;
+}
+
+.country-expander > title {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.country-expander > title:hover {
+    color: #55d69b;
+}
+
+.country-competitions {
+    padding: 14px 0 2px 32px;
+}
+
+.competition-entry {
+    background-color: #202633;
+    background-image: none;
+    border: 1px solid #303a49;
+    border-radius: 9px;
+    padding: 13px 15px;
+    box-shadow: none;
+    color: #ffffff;
+}
+
+.competition-entry:hover {
+    background-color: #263344;
+    border-color: #36a879;
+}
+
+.competition-entry:active {
+    background-color: #20352d;
+}
+
+.competition-name {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.competition-type {
+    background-color: #293747;
+    color: #b5c1d0;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 10px;
+}
+
+.competition-detail {
+    color: #929cac;
+    font-size: 11px;
+}
+
+.competition-summary {
+    color: #55d69b;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+
+/* =================================
+   COMPETITION REGIONS
+================================= */
+
+.region-title {
+    color: #55d69b;
+    font-size: 17px;
+    font-weight: 700;
+
+    margin-top: 8px;
+    margin-bottom: 2px;
+}
+
+.country-expander {
+    background-color: #1a202b;
+    border: 1px solid #293241;
+    border-radius: 10px;
+    padding: 15px 18px;
+}
+
+.country-expander:hover {
+    background-color: #202936;
+    border-color: #394b5d;
+}
+
+.country-expander > title {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.country-competitions {
+    padding: 14px 0 2px 32px;
+}

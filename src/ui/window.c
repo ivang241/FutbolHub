@@ -7,7 +7,7 @@
 #include "ui/live_view.h"
 #include "ui/search_view.h"
 #include "ui/calendar_view.h"
-#include "ui/countries_view.h"
+#include "ui/competitions_view.h"
 #include "ui/scroll_view.h"
 
 static GtkWidget *create_window_titlebar(void)
@@ -94,10 +94,6 @@ GtkWidget *window_create(GtkApplication *app)
         750
     );
 
-    /*
-     * Custom titlebar
-     */
-
     titlebar = create_window_titlebar();
 
     gtk_window_set_titlebar(
@@ -105,32 +101,12 @@ GtkWidget *window_create(GtkApplication *app)
         titlebar
     );
 
-    /*
-     * Root layout
-     */
+    root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 
-    root = gtk_box_new(
-        GTK_ORIENTATION_VERTICAL,
-        0
-    );
-
-    /*
-     * Main body
-     */
-
-    body = gtk_box_new(
-        GTK_ORIENTATION_HORIZONTAL,
-        0
-    );
-
+    body = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_set_vexpand(body, TRUE);
 
-    /*
-     * Content stack
-     */
-
     content = gtk_stack_new();
-
     search_page = search_view_create();
 
     gtk_widget_set_hexpand(content, TRUE);
@@ -166,16 +142,7 @@ GtkWidget *window_create(GtkApplication *app)
 
     gtk_stack_add_named(
         GTK_STACK(content),
-        countries_view_create(),
-        "countries"
-    );
-
-    gtk_stack_add_named(
-        GTK_STACK(content),
-        create_placeholder_page(
-            "Competiciones",
-            "Explora las competiciones disponibles."
-        ),
+        competitions_view_create(),
         "competitions"
     );
 
@@ -194,39 +161,20 @@ GtkWidget *window_create(GtkApplication *app)
         "search"
     );
 
-    /*
-     * Application topbar
-     */
-
     topbar = topbar_create(
         GTK_STACK(content),
         search_page
     );
 
-    gtk_box_append(
-        GTK_BOX(root),
-        topbar
-    );
-
-    /*
-     * Sidebar and content
-     */
+    gtk_box_append(GTK_BOX(root), topbar);
 
     sidebar = sidebar_create(GTK_STACK(content));
 
     gtk_box_append(GTK_BOX(body), sidebar);
     gtk_box_append(GTK_BOX(body), content);
-
     gtk_box_append(GTK_BOX(root), body);
 
-    gtk_window_set_child(
-        GTK_WINDOW(window),
-        root
-    );
-
-    /*
-     * Load CSS
-     */
+    gtk_window_set_child(GTK_WINDOW(window), root);
 
     provider = gtk_css_provider_new();
 

@@ -104,11 +104,6 @@ GtkWidget *sidebar_create(GtkStack *stack)
 
     gtk_box_append(
         GTK_BOX(navigation),
-        create_nav_button("🌎   Países", "countries", stack, FALSE)
-    );
-
-    gtk_box_append(
-        GTK_BOX(navigation),
         create_nav_button("⚽   Competiciones", "competitions", stack, FALSE)
     );
 
