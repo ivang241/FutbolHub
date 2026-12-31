@@ -1,15 +1,117 @@
+
 window {
     background-color: #101218;
+    color: #f5f6fa;
+    font-family: "Segoe UI", sans-serif;
+}
+
+/* Sidebar */
+
+.sidebar {
+    background-color: #171b24;
+    min-width: 220px;
+    padding: 28px 18px;
+    border-right: 1px solid #282e3a;
+}
+
+.brand {
+    color: #ffffff;
+    font-size: 25px;
+    font-weight: bold;
+    margin-bottom: 24px;
+}
+
+.section-label {
+    color: #778294;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.nav-button {
+    background-color: transparent;
+    color: #aab3c2;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+}
+
+.nav-button:hover {
+    background-color: #252c38;
     color: #ffffff;
 }
 
-.app-title {
-    color: #ffffff;
-    font-size: 36px;
+.nav-button.active {
+    background-color: #173b31;
+    color: #55d69b;
     font-weight: bold;
 }
 
-.app-subtitle {
-    color: #9299a8;
-    font-size: 15px;
+/* Main content */
+
+.home-view {
+    padding: 38px;
+}
+
+.page-title {
+    color: #ffffff;
+    font-size: 29px;
+    font-weight: bold;
+}
+
+.page-subtitle {
+    color: #929cac;
+    font-size: 14px;
+}
+
+.section-title {
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+/* Match cards */
+
+.match-card {
+    background-color: #1a202b;
+    border: 1px solid #293241;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.match-competition {
+    color: #8290a3;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.match-teams {
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.match-time {
+    color: #aab3c2;
+    font-size: 13px;
+}
+
+.live-status {
+    background-color: #3b2025;
+    color: #ff747e;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.upcoming-status {
+    background-color: #20352d;
+    color: #69d6a0;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: bold;
 }

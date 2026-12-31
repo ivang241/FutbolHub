@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(FutbolHub
-    VERSION 1.0.0
+    VERSION 0.2.0
+    DESCRIPTION "Native football streaming research application"
     LANGUAGES C
 )
 
@@ -10,10 +11,19 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 find_package(PkgConfig REQUIRED)
+
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4)
 
 add_executable(FutbolHub
     src/main.c
+    src/ui/window.c
+    src/ui/sidebar.c
+    src/ui/home_view.c
+    src/ui/match_card.c
+)
+
+target_include_directories(FutbolHub PRIVATE
+    ${CMAKE_SOURCE_DIR}/include
 )
 
 target_link_libraries(FutbolHub PRIVATE
