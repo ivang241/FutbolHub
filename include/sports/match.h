@@ -11,10 +11,13 @@ typedef enum {
     MATCH_POSTPONED
 } MatchStatus;
 
+
 typedef struct {
     int id;
 
     char competition[100];
+
+    char match_date[11];
 
     char home_team[100];
     char away_team[100];
@@ -28,6 +31,9 @@ typedef struct {
 
 } Match;
 
+
 const char *match_status_to_string(MatchStatus status);
+
+
 
 #endif

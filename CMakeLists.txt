@@ -30,6 +30,7 @@ add_executable(FutbolHub
     src/ui/topbar.c
     src/ui/live_view.c
     src/ui/search_view.c
+    src/ui/calendar_view.c
 )
 
 

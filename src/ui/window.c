@@ -5,6 +5,7 @@
 #include "ui/topbar.h"
 #include "ui/live_view.h"
 #include "ui/search_view.h"
+#include "ui/calendar_view.h"
 
 static GtkWidget *create_placeholder_page(
     const char *title_text,
@@ -109,10 +110,7 @@ GtkWidget *window_create(GtkApplication *app)
 
     gtk_stack_add_named(
         GTK_STACK(content),
-        create_placeholder_page(
-            "Calendario",
-            "Consulta los proximos encuentros."
-        ),
+        calendar_view_create(),
         "calendar"
     );
 

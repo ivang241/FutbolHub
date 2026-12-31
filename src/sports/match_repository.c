@@ -7,8 +7,9 @@
 static const Match matches[] = {
 
     {
-        .id = 1,
+        .id = 5,
         .competition = "LIGA MX",
+        .match_date = "2026-12-30",
         .home_team = "América",
         .away_team = "Chivas",
         .home_score = 0,
@@ -18,8 +19,9 @@ static const Match matches[] = {
     },
 
     {
-        .id = 2,
+        .id = 6,
         .competition = "PREMIER LEAGUE",
+        .match_date = "2026-12-30",
         .home_team = "Manchester City",
         .away_team = "Liverpool",
         .home_score = 1,
@@ -29,8 +31,9 @@ static const Match matches[] = {
     },
 
     {
-        .id = 3,
+        .id = 7,
         .competition = "CHAMPIONS LEAGUE",
+        .match_date = "2026-12-31",
         .home_team = "Real Madrid",
         .away_team = "Bayern München",
         .home_score = 0,
@@ -40,8 +43,9 @@ static const Match matches[] = {
     },
 
     {
-        .id = 4,
+        .id = 8,
         .competition = "LA LIGA",
+        .match_date = "2026-12-29",
         .home_team = "Barcelona",
         .away_team = "Atlético de Madrid",
         .home_score = 2,
@@ -51,6 +55,8 @@ static const Match matches[] = {
     }
 
 };
+
+
 
 #define MATCH_COUNT (sizeof(matches) / sizeof(matches[0]))
 
@@ -173,3 +179,30 @@ size_t match_repository_search(
     return found < capacity ? found : capacity;
 }
 
+
+size_t match_repository_get_by_date(
+    const char *date,
+    const Match **results,
+    size_t capacity
+)
+{
+    size_t found = 0;
+
+    if (date == NULL || results == NULL || capacity == 0) {
+        return 0;
+    }
+
+    for (size_t i = 0; i < MATCH_COUNT; i++) {
+
+        if (strcmp(matches[i].match_date, date) == 0) {
+
+            if (found < capacity) {
+                results[found] = &matches[i];
+            }
+
+            found++;
+        }
+    }
+
+    return found < capacity ? found : capacity;
+}

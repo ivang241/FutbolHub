@@ -230,3 +230,36 @@ button.nav-button.active {
     font-size: 10px;
     font-weight: bold;
 }
+
+
+/* =================================
+   CALENDAR
+================================= */
+
+.calendar-date {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: bold;
+
+    min-width: 130px;
+}
+
+.calendar-button {
+    background-color: #202633;
+    background-image: none;
+
+    color: #aab3c2;
+
+    border: 1px solid #303a49;
+    border-radius: 8px;
+
+    padding: 10px 16px;
+
+    box-shadow: none;
+}
+
+.calendar-button:hover {
+    background-color: #173b31;
+    color: #55d69b;
+    border-color: #245b46;
+}
