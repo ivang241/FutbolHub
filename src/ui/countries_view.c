@@ -3,6 +3,7 @@
 
 #include "sports/country.h"
 #include "sports/country_repository.h"
+#include "ui/scroll_view.h"
 
 #define COUNTRIES_PER_REGION 32
 #define GRID_COLUMNS 3
@@ -120,9 +121,9 @@ GtkWidget *countries_view_create(void)
     gtk_widget_set_halign(subtitle, GTK_ALIGN_START);
 
     header = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+
     gtk_box_append(GTK_BOX(header), title);
     gtk_box_append(GTK_BOX(header), subtitle);
-
     gtk_box_append(GTK_BOX(view), header);
 
     for (int region = REGION_NORTH_AMERICA;
@@ -138,5 +139,5 @@ GtkWidget *countries_view_create(void)
         }
     }
 
-    return view;
+    return scroll_view_create(view);
 }

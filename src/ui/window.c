@@ -8,6 +8,39 @@
 #include "ui/search_view.h"
 #include "ui/calendar_view.h"
 #include "ui/countries_view.h"
+#include "ui/scroll_view.h"
+
+static GtkWidget *create_window_titlebar(void)
+{
+    GtkWidget *header_bar;
+    GtkWidget *title;
+
+    header_bar = gtk_header_bar_new();
+
+    gtk_widget_add_css_class(
+        header_bar,
+        "app-titlebar"
+    );
+
+    title = gtk_label_new("FutbolHub");
+
+    gtk_widget_add_css_class(
+        title,
+        "app-title"
+    );
+
+    gtk_header_bar_set_title_widget(
+        GTK_HEADER_BAR(header_bar),
+        title
+    );
+
+    gtk_header_bar_set_show_title_buttons(
+        GTK_HEADER_BAR(header_bar),
+        TRUE
+    );
+
+    return header_bar;
+}
 
 static GtkWidget *create_placeholder_page(
     const char *title_text,
@@ -32,7 +65,7 @@ static GtkWidget *create_placeholder_page(
     gtk_box_append(GTK_BOX(page), title);
     gtk_box_append(GTK_BOX(page), description);
 
-    return page;
+    return scroll_view_create(page);
 }
 
 GtkWidget *window_create(GtkApplication *app)
@@ -44,20 +77,60 @@ GtkWidget *window_create(GtkApplication *app)
     GtkWidget *content;
     GtkWidget *topbar;
     GtkWidget *search_page;
+    GtkWidget *titlebar;
 
     GtkCssProvider *provider;
 
     window = gtk_application_window_new(app);
 
-    gtk_window_set_title(GTK_WINDOW(window), "FutbolHub");
-    gtk_window_set_default_size(GTK_WINDOW(window), 1200, 750);
+    gtk_window_set_title(
+        GTK_WINDOW(window),
+        "FutbolHub"
+    );
 
-    root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_window_set_default_size(
+        GTK_WINDOW(window),
+        1200,
+        750
+    );
 
-    body = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    /*
+     * Custom titlebar
+     */
+
+    titlebar = create_window_titlebar();
+
+    gtk_window_set_titlebar(
+        GTK_WINDOW(window),
+        titlebar
+    );
+
+    /*
+     * Root layout
+     */
+
+    root = gtk_box_new(
+        GTK_ORIENTATION_VERTICAL,
+        0
+    );
+
+    /*
+     * Main body
+     */
+
+    body = gtk_box_new(
+        GTK_ORIENTATION_HORIZONTAL,
+        0
+    );
+
     gtk_widget_set_vexpand(body, TRUE);
 
+    /*
+     * Content stack
+     */
+
     content = gtk_stack_new();
+
     search_page = search_view_create();
 
     gtk_widget_set_hexpand(content, TRUE);
@@ -121,20 +194,39 @@ GtkWidget *window_create(GtkApplication *app)
         "search"
     );
 
+    /*
+     * Application topbar
+     */
+
     topbar = topbar_create(
         GTK_STACK(content),
         search_page
     );
 
-    gtk_box_append(GTK_BOX(root), topbar);
+    gtk_box_append(
+        GTK_BOX(root),
+        topbar
+    );
+
+    /*
+     * Sidebar and content
+     */
 
     sidebar = sidebar_create(GTK_STACK(content));
 
     gtk_box_append(GTK_BOX(body), sidebar);
     gtk_box_append(GTK_BOX(body), content);
+
     gtk_box_append(GTK_BOX(root), body);
 
-    gtk_window_set_child(GTK_WINDOW(window), root);
+    gtk_window_set_child(
+        GTK_WINDOW(window),
+        root
+    );
+
+    /*
+     * Load CSS
+     */
 
     provider = gtk_css_provider_new();
 

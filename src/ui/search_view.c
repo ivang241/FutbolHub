@@ -2,6 +2,7 @@
 #include "ui/search_view.h"
 
 #include "ui/match_card.h"
+#include "ui/scroll_view.h"
 #include "sports/match_repository.h"
 
 static void clear_results(GtkWidget *container)
@@ -17,14 +18,18 @@ GtkWidget *search_view_create(void)
 {
     GtkWidget *view;
 
-    view = gtk_box_new(
-        GTK_ORIENTATION_VERTICAL,
-        16
-    );
-
+    view = gtk_box_new(GTK_ORIENTATION_VERTICAL, 16);
     gtk_widget_add_css_class(view, "home-view");
 
-    return view;
+    GtkWidget *scrolled = scroll_view_create(view);
+
+    g_object_set_data(
+        G_OBJECT(scrolled),
+        "search-content",
+        view
+    );
+
+    return scrolled;
 }
 
 void search_view_update(
@@ -36,14 +41,23 @@ void search_view_update(
         return;
     }
 
-    clear_results(view);
+    GtkWidget *content = g_object_get_data(
+        G_OBJECT(view),
+        "search-content"
+    );
+
+    if (content == NULL) {
+        return;
+    }
+
+    clear_results(content);
 
     GtkWidget *title = gtk_label_new("Resultados de búsqueda");
 
     gtk_widget_add_css_class(title, "page-title");
     gtk_widget_set_halign(title, GTK_ALIGN_START);
 
-    gtk_box_append(GTK_BOX(view), title);
+    gtk_box_append(GTK_BOX(content), title);
 
     const Match *results[64];
 
@@ -54,7 +68,6 @@ void search_view_update(
     );
 
     if (query[0] == '\0') {
-
         GtkWidget *message = gtk_label_new(
             "Escribe un equipo o competición para buscar."
         );
@@ -62,13 +75,11 @@ void search_view_update(
         gtk_widget_add_css_class(message, "page-subtitle");
         gtk_widget_set_halign(message, GTK_ALIGN_START);
 
-        gtk_box_append(GTK_BOX(view), message);
-
+        gtk_box_append(GTK_BOX(content), message);
         return;
     }
 
     if (count == 0) {
-
         GtkWidget *message = gtk_label_new(
             "No se encontraron partidos."
         );
@@ -76,8 +87,7 @@ void search_view_update(
         gtk_widget_add_css_class(message, "page-subtitle");
         gtk_widget_set_halign(message, GTK_ALIGN_START);
 
-        gtk_box_append(GTK_BOX(view), message);
-
+        gtk_box_append(GTK_BOX(content), message);
         return;
     }
 
@@ -87,13 +97,12 @@ void search_view_update(
     );
 
     GtkWidget *subtitle = gtk_label_new(description);
-
     g_free(description);
 
     gtk_widget_add_css_class(subtitle, "page-subtitle");
     gtk_widget_set_halign(subtitle, GTK_ALIGN_START);
 
-    gtk_box_append(GTK_BOX(view), subtitle);
+    gtk_box_append(GTK_BOX(content), subtitle);
 
     GtkWidget *results_box = gtk_box_new(
         GTK_ORIENTATION_VERTICAL,
@@ -101,7 +110,6 @@ void search_view_update(
     );
 
     for (size_t i = 0; i < count; i++) {
-
         GtkWidget *card = match_card_create(results[i]);
 
         if (card != NULL) {
@@ -109,5 +117,5 @@ void search_view_update(
         }
     }
 
-    gtk_box_append(GTK_BOX(view), results_box);
+    gtk_box_append(GTK_BOX(content), results_box);
 }

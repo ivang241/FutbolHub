@@ -297,3 +297,127 @@ button.nav-button.active {
     color: #8290a3;
     font-size: 11px;
 }
+
+
+
+
+/* =================================
+   GLOBAL SCROLLBAR
+================================= */
+
+scrollbar {
+    background-color: #101218;
+    border: none;
+}
+
+scrollbar.vertical {
+    min-width: 9px;
+}
+
+scrollbar trough {
+    background-color: #171b24;
+    border: none;
+    border-radius: 8px;
+}
+
+scrollbar slider {
+    background-color: #394353;
+    border: 2px solid #171b24;
+    border-radius: 8px;
+    min-height: 40px;
+    min-width: 7px;
+}
+
+scrollbar slider:hover {
+    background-color: #55d69b;
+}
+
+scrollbar slider:active {
+    background-color: #36a879;
+}
+
+
+
+
+/* =================================
+   CARD VISUAL POLISH
+================================= */
+
+.country-card {
+    transition: background-color 150ms ease,
+                border-color 150ms ease;
+}
+
+.country-card:hover {
+    background-color: #222a37;
+    border-color: #36a879;
+}
+
+.country-flag {
+    font-size: 30px;
+}
+
+.country-name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+
+/* =================================
+   CUSTOM WINDOW TITLEBAR
+================================= */
+
+.app-titlebar {
+    background-color: #171b24;
+    background-image: none;
+
+    color: #ffffff;
+
+    min-height: 38px;
+
+    border: none;
+    border-bottom: 1px solid #282e3a;
+
+    box-shadow: none;
+}
+
+.app-titlebar:backdrop {
+    background-color: #171b24;
+}
+
+.app-title {
+    color: #aab3c2;
+
+    font-family: "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Window controls */
+
+.app-titlebar button {
+    background-color: transparent;
+    background-image: none;
+
+    color: #aab3c2;
+
+    border: none;
+    border-radius: 0;
+
+    box-shadow: none;
+}
+
+.app-titlebar button:hover {
+    background-color: #252c38;
+    color: #ffffff;
+}
+
+.app-titlebar button:active {
+    background-color: #303a49;
+}
+
+.app-titlebar button.close:hover {
+    background-color: #c42b1c;
+    color: #ffffff;
+}

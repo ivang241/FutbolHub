@@ -39,6 +39,7 @@ add_executable(FutbolHub
     src/ui/search_view.c
     src/ui/calendar_view.c
     src/ui/countries_view.c
+    src/ui/scroll_view.c
 )
 
 target_include_directories(FutbolHub PRIVATE
