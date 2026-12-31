@@ -1,25 +1,65 @@
 
 #include "ui/topbar.h"
+#include "ui/search_view.h"
+
+typedef struct {
+    GtkStack *stack;
+    GtkWidget *search_view;
+} SearchContext;
+
+static void search_context_free(
+    gpointer data,
+    GClosure *closure
+)
+{
+    (void)closure;
+    g_free(data);
+}
+
+static void on_search_changed(
+    GtkSearchEntry *entry,
+    gpointer user_data
+)
+{
+    SearchContext *context = user_data;
+
+    const char *query = gtk_editable_get_text(
+        GTK_EDITABLE(entry)
+    );
+
+    if (query[0] == '\0') {
+
+        gtk_stack_set_visible_child_name(
+            context->stack,
+            "home"
+        );
+
+        return;
+    }
+
+    search_view_update(
+        context->search_view,
+        query
+    );
+
+    gtk_stack_set_visible_child_name(
+        context->stack,
+        "search"
+    );
+}
 
 static GtkWidget *create_date_label(void)
 {
-    GDateTime *now;
-    char *date_text;
-    GtkWidget *label;
+    GDateTime *now = g_date_time_new_now_local();
 
-    now = g_date_time_new_now_local();
-
-    date_text = g_date_time_format(
+    char *date_text = g_date_time_format(
         now,
         "%d/%m/%Y"
     );
 
-    label = gtk_label_new(date_text);
+    GtkWidget *label = gtk_label_new(date_text);
 
-    gtk_widget_add_css_class(
-        label,
-        "topbar-date"
-    );
+    gtk_widget_add_css_class(label, "topbar-date");
 
     g_free(date_text);
     g_date_time_unref(now);
@@ -29,28 +69,23 @@ static GtkWidget *create_date_label(void)
 
 static GtkWidget *create_status(void)
 {
-    GtkWidget *container;
-    GtkWidget *indicator;
-    GtkWidget *label;
-
-    container = gtk_box_new(
+    GtkWidget *container = gtk_box_new(
         GTK_ORIENTATION_HORIZONTAL,
         8
     );
+
+    GtkWidget *indicator = gtk_label_new("●");
+    GtkWidget *label = gtk_label_new("LOCAL");
 
     gtk_widget_add_css_class(
         container,
         "connection-status"
     );
 
-    indicator = gtk_label_new("●");
-
     gtk_widget_add_css_class(
         indicator,
         "status-indicator"
     );
-
-    label = gtk_label_new("LOCAL");
 
     gtk_widget_add_css_class(
         label,
@@ -63,12 +98,20 @@ static GtkWidget *create_status(void)
     return container;
 }
 
-GtkWidget *topbar_create(void)
+GtkWidget *topbar_create(
+    GtkStack *stack,
+    GtkWidget *search_view
+)
 {
     GtkWidget *bar;
     GtkWidget *brand;
     GtkWidget *search;
     GtkWidget *right_section;
+
+    SearchContext *context = g_new0(SearchContext, 1);
+
+    context->stack = stack;
+    context->search_view = search_view;
 
     bar = gtk_box_new(
         GTK_ORIENTATION_HORIZONTAL,
@@ -91,15 +134,17 @@ GtkWidget *topbar_create(void)
         "Buscar partidos o equipos..."
     );
 
-    gtk_widget_set_size_request(
-        search,
-        380,
-        42
-    );
+    gtk_widget_set_size_request(search, 380, 42);
 
-    gtk_widget_add_css_class(
+    gtk_widget_add_css_class(search, "topbar-search");
+
+    g_signal_connect_data(
         search,
-        "topbar-search"
+        "search-changed",
+        G_CALLBACK(on_search_changed),
+        context,
+        search_context_free,
+        0
     );
 
     right_section = gtk_box_new(
@@ -123,10 +168,9 @@ GtkWidget *topbar_create(void)
     );
 
     gtk_box_append(GTK_BOX(bar), brand);
-
     gtk_box_append(GTK_BOX(bar), search);
-
     gtk_box_append(GTK_BOX(bar), right_section);
 
     return bar;
 }
+

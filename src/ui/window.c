@@ -4,6 +4,7 @@
 #include "ui/home_view.h"
 #include "ui/topbar.h"
 #include "ui/live_view.h"
+#include "ui/search_view.h"
 
 static GtkWidget *create_placeholder_page(
     const char *title_text,
@@ -40,6 +41,7 @@ GtkWidget *window_create(GtkApplication *app)
     GtkWidget *sidebar;
     GtkWidget *content;
     GtkWidget *topbar;
+    GtkWidget *search_page;
 
     GtkCssProvider *provider;
 
@@ -63,14 +65,7 @@ GtkWidget *window_create(GtkApplication *app)
         0
     );
 
-    /* Topbar */
-
-    topbar = topbar_create();
-
-    gtk_box_append(
-        GTK_BOX(root),
-        topbar
-    );
+   
 
     /* Main body */
 
@@ -84,6 +79,8 @@ GtkWidget *window_create(GtkApplication *app)
     /* Content stack */
 
     content = gtk_stack_new();
+
+    search_page = search_view_create();
 
     gtk_widget_set_hexpand(content, TRUE);
     gtk_widget_set_vexpand(content, TRUE);
@@ -135,6 +132,25 @@ GtkWidget *window_create(GtkApplication *app)
             "Tus equipos y competiciones favoritas."
         ),
         "favorites"
+    );
+
+
+    gtk_stack_add_named(
+        GTK_STACK(content),
+        search_page,
+        "search"
+    );
+
+     /* Topbar */
+
+    topbar = topbar_create(
+        GTK_STACK(content),
+        search_page
+    );
+
+    gtk_box_append(
+        GTK_BOX(root),
+        topbar
     );
 
     /* Sidebar */

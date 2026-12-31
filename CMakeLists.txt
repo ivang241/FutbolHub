@@ -29,6 +29,7 @@ add_executable(FutbolHub
     src/ui/match_card.c
     src/ui/topbar.c
     src/ui/live_view.c
+    src/ui/search_view.c
 )
 
 

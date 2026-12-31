@@ -1,6 +1,7 @@
 
 #include "sports/match_repository.h"
-
+#include <string.h>
+#include <ctype.h>
 #include <stddef.h>
 
 static const Match matches[] = {
@@ -100,3 +101,75 @@ size_t match_repository_get_by_status(
 
     return found < capacity ? found : capacity;
 }
+
+
+static bool contains_ignore_case(
+    const char *text,
+    const char *query
+)
+{
+    if (text == NULL || query == NULL) {
+        return false;
+    }
+
+    size_t text_length = strlen(text);
+    size_t query_length = strlen(query);
+
+    if (query_length == 0) {
+        return true;
+    }
+
+    if (query_length > text_length) {
+        return false;
+    }
+
+    for (size_t i = 0; i <= text_length - query_length; i++) {
+
+        size_t j = 0;
+
+        while (j < query_length &&
+               tolower((unsigned char)text[i + j]) ==
+               tolower((unsigned char)query[j])) {
+            j++;
+        }
+
+        if (j == query_length) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+size_t match_repository_search(
+    const char *query,
+    const Match **results,
+    size_t capacity
+)
+{
+    size_t found = 0;
+
+    if (query == NULL || results == NULL || capacity == 0) {
+        return 0;
+    }
+
+    for (size_t i = 0; i < MATCH_COUNT; i++) {
+
+        bool is_match =
+            contains_ignore_case(matches[i].home_team, query) ||
+            contains_ignore_case(matches[i].away_team, query) ||
+            contains_ignore_case(matches[i].competition, query);
+
+        if (is_match) {
+
+            if (found < capacity) {
+                results[found] = &matches[i];
+            }
+
+            found++;
+        }
+    }
+
+    return found < capacity ? found : capacity;
+}
+

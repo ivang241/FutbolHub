@@ -15,4 +15,10 @@ size_t match_repository_get_by_status(
     size_t capacity
 );
 
+size_t match_repository_search(
+    const char *query,
+    const Match **results,
+    size_t capacity
+);
+
 #endif
