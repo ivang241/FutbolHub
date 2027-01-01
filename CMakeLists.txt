@@ -59,6 +59,10 @@ add_executable(FutbolHub
     src/api/api_parser.c
     src/api/api_mappers.c
 
+    # Team domain
+    src/sports/team.c
+    src/sports/team_repository.c
+
 )
 
 target_include_directories(FutbolHub PRIVATE
@@ -186,6 +190,13 @@ if(BUILD_TESTING)
         src/api/api_client.c
         src/api/api_parser.c
         src/api/api_mappers.c
+    )
+
+    # Team repository
+    add_futbolhub_test(test_team_repository
+        tests/test_team_repository.c
+        src/sports/team_repository.c
+        src/database/database.c
     )
 
 endif()
