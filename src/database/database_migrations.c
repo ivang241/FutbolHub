@@ -205,7 +205,8 @@ int database_migrations_run(
         {3, "expand_countries", "003_expand_countries.sql"},
         {4, "initial_competitions", "004_initial_competitions.sql"},
         {5, "competition_confederations", "005_competition_confederations.sql"},
-        {6, "api_football_integration", "006_api_football_integration.sql"}
+        {6, "api_football_integration", "006_api_football_integration.sql"},
+        {7, "api_football_competitions", "007_api_football_competitions.sql"}
     };
     size_t count = sizeof(migrations) / sizeof(migrations[0]);
 
