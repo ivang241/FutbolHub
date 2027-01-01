@@ -15,6 +15,8 @@ find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4)
 pkg_check_modules(SQLITE3 REQUIRED IMPORTED_TARGET sqlite3)
+pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
+pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
 
 add_executable(FutbolHub
     src/main.c
@@ -52,6 +54,10 @@ add_executable(FutbolHub
     # Competition synchronization
     src/sports/competition_sync.c
 
+    # API Client
+    src/api/api_client.c
+    src/api/api_parser.c
+
 )
 
 target_include_directories(FutbolHub PRIVATE
@@ -65,6 +71,8 @@ target_compile_definitions(FutbolHub PRIVATE
 target_link_libraries(FutbolHub PRIVATE
     PkgConfig::GTK4
     PkgConfig::SQLITE3
+    PkgConfig::CURL
+    PkgConfig::JSONC
 )
 
 target_compile_options(FutbolHub PRIVATE
