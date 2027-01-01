@@ -22,6 +22,7 @@ add_executable(FutbolHub
     # Database
     src/database/database.c
     src/database/database_migrations.c
+    src/database/provider_mapping_repository.c
 
     # Core sports
     src/sports/match.c
@@ -47,6 +48,9 @@ add_executable(FutbolHub
     src/ui/competitions_view.c
     src/ui/scroll_view.c
     src/ui/competition_detail_view.c
+
+    # Competition synchronization
+    src/sports/competition_sync.c
 
 )
 

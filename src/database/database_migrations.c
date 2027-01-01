@@ -199,12 +199,13 @@ int database_migrations_run(
         int version;
         const char *name;
         const char *filename;
-        } migrations[] = {
+    } migrations[] = {
         {1, "initial_schema", "001_initial_schema.sql"},
         {2, "competition_constraints", "002_competition_constraints.sql"},
         {3, "expand_countries", "003_expand_countries.sql"},
         {4, "initial_competitions", "004_initial_competitions.sql"},
-        {5, "competition_confederations", "005_competition_confederations.sql"}
+        {5, "competition_confederations", "005_competition_confederations.sql"},
+        {6, "api_football_integration", "006_api_football_integration.sql"}
     };
     size_t count = sizeof(migrations) / sizeof(migrations[0]);
 
