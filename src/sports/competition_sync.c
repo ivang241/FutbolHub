@@ -5,6 +5,8 @@
 
 #include "sports/competition_repository.h"
 #include "database/provider_mapping_repository.h"
+#include "api/api_parser.h"
+#include "api/api_mappers.h"
 
 /*
  * IDs internos de FutbolHub.
@@ -129,6 +131,355 @@ int competition_sync_get_overview(
 
         (*result_count)++;
     }
+
+    return SQLITE_OK;
+}
+
+
+int competition_sync_apply_league_json(
+    Database *database,
+    const char *provider,
+    int competition_id,
+    const char *json
+)
+{
+    if (database == NULL ||
+        database_get_connection(database) == NULL ||
+        provider == NULL ||
+        provider[0] == '\0' ||
+        competition_id <= 0 ||
+        json == NULL ||
+        json[0] == '\0') {
+        return SQLITE_MISUSE;
+    }
+
+    ProviderMapping mapping = {0};
+
+    int result = provider_mapping_repository_get(
+        database,
+        provider,
+        "competition",
+        competition_id,
+        &mapping
+    );
+
+    if (result != SQLITE_OK) {
+        return result;
+    }
+
+    ApiParsedResponse parsed = {0};
+
+    if (api_parser_parse(json, &parsed) != 0) {
+        fprintf(
+            stderr,
+            "[CompetitionSync] JSON inválido: %s\n",
+            parsed.error
+        );
+
+        api_parser_cleanup(&parsed);
+        return SQLITE_MISMATCH;
+    }
+
+    if (parsed.errors != NULL &&
+        json_object_get_type(parsed.errors) == json_type_object &&
+        json_object_object_length(parsed.errors) > 0) {
+        api_parser_cleanup(&parsed);
+        return SQLITE_ERROR;
+    }
+
+    if (parsed.response == NULL ||
+        json_object_array_length(parsed.response) != 1) {
+        api_parser_cleanup(&parsed);
+        return SQLITE_NOTFOUND;
+    }
+
+    struct json_object *item =
+        json_object_array_get_idx(parsed.response, 0);
+
+    ApiLeague league = {0};
+
+    if (api_mapper_read_league(item, &league) != 0) {
+        api_parser_cleanup(&parsed);
+        return SQLITE_MISMATCH;
+    }
+
+    char external_id[128];
+
+    snprintf(
+        external_id,
+        sizeof(external_id),
+        "%d",
+        league.external_id
+    );
+
+    if (strcmp(mapping.external_id, external_id) != 0) {
+        fprintf(
+            stderr,
+            "[CompetitionSync] ID externo incorrecto. "
+            "Esperado: %s, recibido: %s\n",
+            mapping.external_id,
+            external_id
+        );
+
+        api_parser_cleanup(&parsed);
+        return SQLITE_MISMATCH;
+    }
+
+    /*
+     * Primero guarda las temporadas no actuales.
+     * La actual se procesa al final para conservar
+     * una única temporada actual.
+     */
+    for (size_t i = 0; i < league.season_count; i++) {
+        ApiSeason *season = &league.seasons[i];
+
+        if (season->is_current) {
+            continue;
+        }
+
+        char season_name[16];
+
+        snprintf(
+            season_name,
+            sizeof(season_name),
+            "%d",
+            season->year
+        );
+
+        result = competition_repository_add_season(
+            database,
+            competition_id,
+            season_name,
+            0
+        );
+
+        if (result != SQLITE_OK) {
+            api_parser_cleanup(&parsed);
+            return result;
+        }
+    }
+
+    for (size_t i = 0; i < league.season_count; i++) {
+        ApiSeason *season = &league.seasons[i];
+
+        if (!season->is_current) {
+            continue;
+        }
+
+        char season_name[16];
+
+        snprintf(
+            season_name,
+            sizeof(season_name),
+            "%d",
+            season->year
+        );
+
+        result = competition_repository_add_season(
+            database,
+            competition_id,
+            season_name,
+            1
+        );
+
+        if (result != SQLITE_OK) {
+            api_parser_cleanup(&parsed);
+            return result;
+        }
+    }
+
+    api_parser_cleanup(&parsed);
+
+    return SQLITE_OK;
+}
+
+
+int competition_sync_refresh_one(
+    Database *database,
+    ApiClient *client,
+    const char *provider,
+    int competition_id
+)
+{
+    if (database == NULL ||
+        client == NULL ||
+        !client->initialized ||
+        provider == NULL ||
+        provider[0] == '\0' ||
+        competition_id <= 0) {
+        return SQLITE_MISUSE;
+    }
+
+    ProviderMapping mapping = {0};
+
+    int result = provider_mapping_repository_get(
+        database,
+        provider,
+        "competition",
+        competition_id,
+        &mapping
+    );
+
+    if (result != SQLITE_OK) {
+        fprintf(
+            stderr,
+            "[CompetitionSync] No existe mapeo para competición %d.\n",
+            competition_id
+        );
+        return result;
+    }
+
+    char endpoint[192];
+
+    int written = snprintf(
+        endpoint,
+        sizeof(endpoint),
+        "/leagues?id=%s",
+        mapping.external_id
+    );
+
+    if (written < 0 || (size_t)written >= sizeof(endpoint)) {
+        return SQLITE_TOOBIG;
+    }
+
+    ApiResponse response = {0};
+
+    if (api_client_get(client, endpoint, &response) != 0) {
+        fprintf(
+            stderr,
+            "[CompetitionSync] Error HTTP: %s\n",
+            response.error
+        );
+
+        api_response_free(&response);
+        return SQLITE_IOERR;
+    }
+
+    if (response.http_status != 200) {
+        fprintf(
+            stderr,
+            "[CompetitionSync] HTTP status: %ld\n",
+            response.http_status
+        );
+
+        api_response_free(&response);
+        return SQLITE_ERROR;
+    }
+
+    result = competition_sync_apply_league_json(
+        database,
+        provider,
+        competition_id,
+        response.body
+    );
+
+    api_response_free(&response);
+
+    if (result == SQLITE_OK) {
+        printf(
+            "[CompetitionSync] Sincronizada competición interna %d.\n",
+            competition_id
+        );
+    }
+
+    return result;
+}
+
+
+
+int competition_sync_refresh_all(
+    Database *database,
+    ApiClient *client,
+    const char *provider,
+    size_t max_requests,
+    CompetitionSyncStats *stats
+)
+{
+    if (database == NULL ||
+        client == NULL ||
+        provider == NULL ||
+        provider[0] == '\0' ||
+        stats == NULL ||
+        !client->initialized ||
+        max_requests == 0) {
+        return SQLITE_MISUSE;
+    }
+
+    memset(stats, 0, sizeof(*stats));
+
+    CompetitionSyncItem items[COMPETITION_SYNC_TARGET_COUNT];
+
+    size_t count = 0;
+
+    int result = competition_sync_get_overview(
+        database,
+        provider,
+        items,
+        COMPETITION_SYNC_TARGET_COUNT,
+        &count
+    );
+
+    if (result != SQLITE_OK) {
+        return result;
+    }
+
+    stats->total = count;
+
+    for (size_t i = 0; i < count; i++) {
+        if (items[i].is_mapped) {
+            stats->mapped++;
+        }
+    }
+
+    for (size_t i = 0; i < count; i++) {
+        if (!items[i].is_mapped) {
+            stats->skipped++;
+            continue;
+        }
+
+        if (stats->attempted >= max_requests) {
+            stats->skipped++;
+            continue;
+        }
+
+        stats->attempted++;
+
+        printf(
+            "[CompetitionSync] (%zu/%zu) Sincronizando %s...\n",
+            stats->attempted,
+            max_requests,
+            items[i].competition_name
+        );
+
+        result = competition_sync_refresh_one(
+            database,
+            client,
+            provider,
+            items[i].competition_id
+        );
+
+        if (result == SQLITE_OK) {
+            stats->succeeded++;
+        } else {
+            stats->failed++;
+
+            fprintf(
+                stderr,
+                "[CompetitionSync] Falló %s. Código: %d\n",
+                items[i].competition_name,
+                result
+            );
+        }
+    }
+
+    printf("\n========== RESUMEN DE SINCRONIZACIÓN ==========\n");
+    printf("Competiciones seleccionadas: %zu\n", stats->total);
+    printf("Competiciones vinculadas:    %zu\n", stats->mapped);
+    printf("Peticiones realizadas:       %zu\n", stats->attempted);
+    printf("Sincronizaciones correctas:  %zu\n", stats->succeeded);
+    printf("Sincronizaciones fallidas:   %zu\n", stats->failed);
+    printf("Competiciones omitidas:      %zu\n", stats->skipped);
+    printf("===============================================\n");
 
     return SQLITE_OK;
 }

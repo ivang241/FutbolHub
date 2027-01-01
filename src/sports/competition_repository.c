@@ -494,6 +494,7 @@ int competition_repository_create(
     return result;
 }
 
+
 int competition_repository_add_season(
     Database *database,
     int competition_id,
@@ -511,6 +512,7 @@ int competition_repository_add_season(
     }
 
     sqlite3 *connection = database_get_connection(database);
+
     int result = sqlite3_exec(
         connection,
         "BEGIN IMMEDIATE;",
@@ -527,8 +529,9 @@ int competition_repository_add_season(
 
     if (is_current) {
         const char *update_sql =
-            "UPDATE seasons SET is_current = 0 "
-            "WHERE competition_id = ?1 AND is_current = 1;";
+            "UPDATE seasons "
+            "SET is_current = 0 "
+            "WHERE competition_id = ?1;";
 
         result = sqlite3_prepare_v2(
             connection,
@@ -540,6 +543,7 @@ int competition_repository_add_season(
 
         if (result == SQLITE_OK) {
             sqlite3_bind_int(statement, 1, competition_id);
+
             result = sqlite3_step(statement);
 
             if (result == SQLITE_DONE) {
@@ -551,7 +555,13 @@ int competition_repository_add_season(
         statement = NULL;
 
         if (result != SQLITE_OK) {
-            sqlite3_exec(connection, "ROLLBACK;", NULL, NULL, NULL);
+            sqlite3_exec(
+                connection,
+                "ROLLBACK;",
+                NULL,
+                NULL,
+                NULL
+            );
             return result;
         }
     }
@@ -559,7 +569,9 @@ int competition_repository_add_season(
     const char *insert_sql =
         "INSERT INTO seasons "
         "(competition_id, name, is_current) "
-        "VALUES (?1, ?2, ?3);";
+        "VALUES (?1, ?2, ?3) "
+        "ON CONFLICT(competition_id, name) "
+        "DO UPDATE SET is_current = excluded.is_current;";
 
     result = sqlite3_prepare_v2(
         connection,
@@ -573,7 +585,11 @@ int competition_repository_add_season(
         sqlite3_bind_int(statement, 1, competition_id);
 
         sqlite3_bind_text(
-            statement, 2, season_name, -1, SQLITE_TRANSIENT
+            statement,
+            2,
+            season_name,
+            -1,
+            SQLITE_TRANSIENT
         );
 
         sqlite3_bind_int(statement, 3, is_current);
@@ -588,7 +604,13 @@ int competition_repository_add_season(
     sqlite3_finalize(statement);
 
     if (result != SQLITE_OK) {
-        sqlite3_exec(connection, "ROLLBACK;", NULL, NULL, NULL);
+        sqlite3_exec(
+            connection,
+            "ROLLBACK;",
+            NULL,
+            NULL,
+            NULL
+        );
         return result;
     }
 
@@ -601,11 +623,18 @@ int competition_repository_add_season(
     );
 
     if (result != SQLITE_OK) {
-        sqlite3_exec(connection, "ROLLBACK;", NULL, NULL, NULL);
+        sqlite3_exec(
+            connection,
+            "ROLLBACK;",
+            NULL,
+            NULL,
+            NULL
+        );
     }
 
     return result;
 }
+
 
 size_t competition_repository_get_international(
     Database *database,

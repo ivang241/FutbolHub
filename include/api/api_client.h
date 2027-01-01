@@ -12,10 +12,18 @@ typedef struct {
     char error[256];
 } ApiResponse;
 
+typedef int (*ApiClientGetOverride)(
+    void *user_data,
+    const char *endpoint,
+    ApiResponse *response
+);
+
 typedef struct {
     void *handle;
     const char *api_key;
     int initialized;
+    ApiClientGetOverride test_get;
+    void *test_user_data;
 } ApiClient;
 
 /*

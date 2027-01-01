@@ -107,14 +107,26 @@ int api_client_get(
 )
 {
     if (client == NULL ||
-        endpoint == NULL ||
-        response == NULL ||
-        !client->initialized ||
-        client->handle == NULL) {
-        return -1;
-    }
+    endpoint == NULL ||
+    response == NULL ||
+    !client->initialized ||
+    (client->test_get == NULL && client->handle == NULL)) {
+    return -1;
+}
 
     memset(response, 0, sizeof(*response));
+
+    /*
+ * Transporte sustituible para pruebas automatizadas.
+ * En producción permanece NULL y se utiliza libcurl.
+ */
+if (client->test_get != NULL) {
+    return client->test_get(
+        client->test_user_data,
+        endpoint,
+        response
+    );
+}
 
     /*
      * Solo aceptamos rutas relativas del proveedor.

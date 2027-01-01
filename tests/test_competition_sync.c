@@ -1,161 +1,255 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
-#include <sqlite3.h>
 
 #include "database/database.h"
+#include "database/provider_mapping_repository.h"
+#include "sports/competition_repository.h"
 #include "sports/competition_sync.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+static int passed = 0;
+static int failed = 0;
+
+#define CHECK(condition, message) do { \
+    if (condition) { \
+        printf("[OK] %s\n", message); \
+        passed++; \
+    } else { \
+        printf("[ERROR] %s\n", message); \
+        failed++; \
+    } \
+} while (0)
+
+static const char *valid_json =
+    "{"
+    "\"get\":\"leagues\","
+    "\"parameters\":{\"id\":\"39\"},"
+    "\"errors\":{},"
+    "\"results\":1,"
+    "\"paging\":{\"current\":1,\"total\":1},"
+    "\"response\":[{"
+        "\"league\":{"
+            "\"id\":39,"
+            "\"name\":\"Premier League\","
+            "\"type\":\"League\""
+        "},"
+        "\"country\":{"
+            "\"name\":\"England\","
+            "\"code\":\"GB\""
+        "},"
+        "\"seasons\":["
+            "{\"year\":2024,\"current\":false},"
+            "{\"year\":2025,\"current\":true}"
+        "]"
+    "}]"
+    "}";
+
+static int get_season_count(sqlite3 *connection)
+{
+    sqlite3_stmt *statement = NULL;
+
+    int result = sqlite3_prepare_v2(
+        connection,
+        "SELECT COUNT(*) FROM seasons WHERE competition_id = 1;",
+        -1,
+        &statement,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        return -1;
+    }
+
+    int count = -1;
+
+    if (sqlite3_step(statement) == SQLITE_ROW) {
+        count = sqlite3_column_int(statement, 0);
+    }
+
+    sqlite3_finalize(statement);
+    return count;
+}
+
+static int get_current_season(sqlite3 *connection)
+{
+    sqlite3_stmt *statement = NULL;
+
+    int result = sqlite3_prepare_v2(
+        connection,
+        "SELECT name FROM seasons "
+        "WHERE competition_id = 1 AND is_current = 1;",
+        -1,
+        &statement,
+        NULL
+    );
+
+    if (result != SQLITE_OK) {
+        return -1;
+    }
+
+    int year = -1;
+
+    if (sqlite3_step(statement) == SQLITE_ROW) {
+        year = atoi(
+            (const char *)sqlite3_column_text(statement, 0)
+        );
+    }
+
+    sqlite3_finalize(statement);
+    return year;
+}
 
 int main(void)
 {
-    printf("========================================\n");
-    printf(" FUTBOLHUB - COMPETITION SYNC TEST\n");
-    printf("========================================\n\n");
-
-    const char *local_app_data = getenv("LOCALAPPDATA");
-
-    if (local_app_data == NULL) {
-        fprintf(stderr, "ERROR: LOCALAPPDATA no está definido.\n");
-        return 1;
-    }
-
-    char database_path[1024];
-
-    snprintf(
-        database_path,
-        sizeof(database_path),
-        "%s/FutbolHub/futbolhub.db",
-        local_app_data
-    );
-
     Database database = {0};
 
-    int result = database_open(&database, database_path);
-
-    if (result != SQLITE_OK) {
-        fprintf(stderr, "ERROR: No se pudo abrir SQLite.\n");
-        return 1;
-    }
-
-    CompetitionSyncItem items[COMPETITION_SYNC_TARGET_COUNT] = {0};
-    size_t count = 0;
-
-    printf("[TEST 1] Consultando estado de competiciones...\n");
-
-    result = competition_sync_get_overview(
-        &database,
-        "api-football",
-        items,
-        COMPETITION_SYNC_TARGET_COUNT,
-        &count
+    CHECK(
+        database_open(&database, ":memory:") == SQLITE_OK,
+        "Abre base de datos temporal"
     );
 
-    if (result != SQLITE_OK) {
-        fprintf(
-            stderr,
-            "ERROR: No se pudo obtener el estado. Código: %d\n",
-            result
-        );
+    sqlite3 *connection = database_get_connection(&database);
 
-        database_close(&database);
-        return 1;
-    }
-
-    printf("OK: Consulta completada.\n\n");
-
-    printf("[TEST 2] Resultados:\n\n");
-
-    printf(
-        "%-5s %-30s %-15s %-15s\n",
-        "ID",
-        "COMPETICION",
-        "ESTADO",
-        "ID EXTERNO"
+    CHECK(
+        connection != NULL,
+        "Conexión SQLite disponible"
     );
 
-    printf(
-        "-----------------------------------------------------------------------\n"
+    const char *schema =
+        "CREATE TABLE competitions ("
+        "id INTEGER PRIMARY KEY,"
+        "name TEXT NOT NULL"
+        ");"
+
+        "CREATE TABLE seasons ("
+        "id INTEGER PRIMARY KEY,"
+        "competition_id INTEGER NOT NULL,"
+        "name TEXT NOT NULL,"
+        "is_current INTEGER NOT NULL DEFAULT 0,"
+        "UNIQUE(competition_id, name)"
+        ");"
+
+        "CREATE TABLE provider_mappings ("
+        "id INTEGER PRIMARY KEY,"
+        "provider TEXT NOT NULL,"
+        "entity_type TEXT NOT NULL,"
+        "entity_id INTEGER NOT NULL,"
+        "external_id TEXT NOT NULL,"
+        "UNIQUE(provider, entity_type, external_id),"
+        "UNIQUE(provider, entity_type, entity_id)"
+        ");"
+
+        "INSERT INTO competitions (id, name) "
+        "VALUES (1, 'Premier League');";
+
+    CHECK(
+        database_execute(&database, schema) == SQLITE_OK,
+        "Crea esquema de prueba"
     );
 
-    size_t mapped_count = 0;
-    size_t pending_count = 0;
-    int premier_league_verified = 0;
+    ProviderMapping mapping = {0};
 
-    for (size_t i = 0; i < count; i++) {
-        CompetitionSyncItem *item = &items[i];
+    snprintf(mapping.provider, sizeof(mapping.provider), "%s",
+             "api-football");
 
-        const char *status = item->is_mapped
-            ? "VINCULADA"
-            : "PENDIENTE";
+    snprintf(mapping.entity_type, sizeof(mapping.entity_type), "%s",
+             "competition");
 
-        const char *external_id = item->is_mapped
-            ? item->external_id
-            : "-";
+    mapping.entity_id = 1;
 
-        printf(
-            "%-5d %-30s %-15s %-15s\n",
-            item->competition_id,
-            item->competition_name,
-            status,
-            external_id
-        );
+    snprintf(mapping.external_id, sizeof(mapping.external_id), "%s",
+             "39");
 
-        if (item->is_mapped) {
-            mapped_count++;
-        } else {
-            pending_count++;
-        }
-
-        if (item->competition_id == 6 &&
-            item->is_mapped &&
-            strcmp(item->external_id, "39") == 0) {
-            premier_league_verified = 1;
-        }
-    }
-
-    printf(
-        "\nTotal: %zu | Vinculadas: %zu | Pendientes: %zu\n",
-        count,
-        mapped_count,
-        pending_count
+    CHECK(
+        provider_mapping_repository_save(&database, &mapping) == SQLITE_OK,
+        "Registra mapeo externo de Premier League"
     );
 
-    printf("\n[TEST 3] Validaciones:\n");
+    CHECK(
+        competition_sync_apply_league_json(
+            &database,
+            "api-football",
+            1,
+            valid_json
+        ) == SQLITE_OK,
+        "Sincroniza respuesta JSON válida"
+    );
 
-    int tests_passed = 0;
-    int tests_failed = 0;
+    CHECK(
+        get_season_count(connection) == 2,
+        "Guarda las dos temporadas"
+    );
 
-    if (count == COMPETITION_SYNC_TARGET_COUNT) {
-        printf("[OK] Se encontraron las 19 competiciones.\n");
-        tests_passed++;
-    } else {
-        printf("[ERROR] Cantidad incorrecta de competiciones.\n");
-        tests_failed++;
-    }
+    CHECK(
+        get_current_season(connection) == 2025,
+        "Identifica correctamente la temporada actual"
+    );
 
-    if (mapped_count == 1 && pending_count == 18) {
-        printf("[OK] Estado de vinculacion: 1 vinculada y 18 pendientes.\n");
-        tests_passed++;
-    } else {
-        printf("[ERROR] El estado de vinculacion no coincide.\n");
-        tests_failed++;
-    }
+    CHECK(
+        competition_sync_apply_league_json(
+            &database,
+            "api-football",
+            1,
+            valid_json
+        ) == SQLITE_OK,
+        "Repetir sincronización no genera errores"
+    );
 
-    if (premier_league_verified) {
-        printf("[OK] Premier League: ID interno 6 -> ID externo 39.\n");
-        tests_passed++;
-    } else {
-        printf("[ERROR] No se verifico el mapeo de Premier League.\n");
-        tests_failed++;
-    }
+    CHECK(
+        get_season_count(connection) == 2,
+        "No duplica temporadas al sincronizar nuevamente"
+    );
 
-    printf("\n========================================\n");
-    printf(" PRUEBAS CORRECTAS: %d\n", tests_passed);
-    printf(" PRUEBAS FALLIDAS:  %d\n", tests_failed);
-    printf("========================================\n");
+    const char *wrong_id_json =
+        "{"
+        "\"errors\":{},"
+        "\"results\":1,"
+        "\"response\":[{"
+            "\"league\":{"
+                "\"id\":140,"
+                "\"name\":\"La Liga\","
+                "\"type\":\"League\""
+            "},"
+            "\"country\":{\"name\":\"Spain\",\"code\":\"ES\"},"
+            "\"seasons\":["
+                "{\"year\":2025,\"current\":true}"
+            "]"
+        "}]"
+        "}";
+
+    CHECK(
+        competition_sync_apply_league_json(
+            &database,
+            "api-football",
+            1,
+            wrong_id_json
+        ) == SQLITE_MISMATCH,
+        "Rechaza un identificador externo incorrecto"
+    );
+
+    CHECK(
+        competition_sync_apply_league_json(
+            &database,
+            "api-football",
+            1,
+            "{json-invalido"
+        ) == SQLITE_MISMATCH,
+        "Rechaza JSON mal formado"
+    );
+
+    CHECK(
+        get_season_count(connection) == 2,
+        "Los errores no alteran las temporadas guardadas"
+    );
 
     database_close(&database);
 
-    return tests_failed == 0 ? 0 : 1;
+    printf(
+        "\nResultado: %d correctas, %d fallidas.\n",
+        passed,
+        failed
+    );
+
+    return failed == 0 ? 0 : 1;
 }

@@ -57,6 +57,7 @@ add_executable(FutbolHub
     # API Client
     src/api/api_client.c
     src/api/api_parser.c
+    src/api/api_mappers.c
 
 )
 
@@ -82,3 +83,109 @@ target_compile_options(FutbolHub PRIVATE
 
 file(COPY assets DESTINATION ${CMAKE_BINARY_DIR})
 file(COPY database DESTINATION ${CMAKE_BINARY_DIR})
+
+
+
+# ============================================================
+# TESTING
+# ============================================================
+
+include(CTest)
+
+if(BUILD_TESTING)
+
+    function(add_futbolhub_test target)
+        add_executable(${target} ${ARGN})
+
+        target_include_directories(${target} PRIVATE
+            ${CMAKE_SOURCE_DIR}/include
+        )
+
+        target_compile_options(${target} PRIVATE
+            -Wall
+            -Wextra
+        )
+
+        target_link_libraries(${target} PRIVATE
+            PkgConfig::SQLITE3
+            PkgConfig::CURL
+            PkgConfig::JSONC
+        )
+
+        add_test(
+            NAME ${target}
+            COMMAND ${target}
+        )
+    endfunction()
+
+    # API client
+    add_futbolhub_test(test_api_client
+        tests/test_api_client.c
+        src/api/api_client.c
+    )
+
+    add_futbolhub_test(test_api_client_mock
+        tests/test_api_client_mock.c
+        src/api/api_client.c
+    )
+
+    # JSON parser
+    add_futbolhub_test(test_api_parser
+        tests/test_api_parser.c
+        src/api/api_parser.c
+    )
+
+    # API mappers
+    add_futbolhub_test(test_api_mappers
+        tests/test_api_mappers.c
+        src/api/api_mappers.c
+    )
+
+    # Competition seasons
+    add_futbolhub_test(test_competition_season
+        tests/test_competition_season.c
+        src/sports/competition_repository.c
+        src/sports/competition.c
+        src/database/database.c
+    )
+
+    # Competition JSON synchronization
+    add_futbolhub_test(test_competition_sync
+        tests/test_competition_sync.c
+        src/sports/competition_sync.c
+        src/sports/competition_repository.c
+        src/sports/competition.c
+        src/database/provider_mapping_repository.c
+        src/database/database.c
+        src/api/api_client.c
+        src/api/api_parser.c
+        src/api/api_mappers.c
+    )
+
+    # HTTP refresh validation
+    add_futbolhub_test(test_competition_refresh
+        tests/test_competition_refresh.c
+        src/sports/competition_sync.c
+        src/sports/competition_repository.c
+        src/sports/competition.c
+        src/database/provider_mapping_repository.c
+        src/database/database.c
+        src/api/api_client.c
+        src/api/api_parser.c
+        src/api/api_mappers.c
+    )
+
+    # Batch synchronization
+    add_futbolhub_test(test_competition_sync_batch
+        tests/test_competition_sync_batch.c
+        src/sports/competition_sync.c
+        src/sports/competition_repository.c
+        src/sports/competition.c
+        src/database/provider_mapping_repository.c
+        src/database/database.c
+        src/api/api_client.c
+        src/api/api_parser.c
+        src/api/api_mappers.c
+    )
+
+endif()
