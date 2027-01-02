@@ -461,14 +461,32 @@ int standing_sync_refresh(
         return SQLITE_ERROR;
     }
 
-    result = standing_sync_apply_json(
-        database,
-        provider,
-        competition_id,
-        season_id,
-        response.body,
-        stats
+    printf("\n========== RESPUESTA API-FOOTBALL ==========\n");
+
+if (response.body != NULL) {
+    printf("%s\n", response.body);
+} else {
+    printf("La API devolvió un cuerpo vacío.\n");
+}
+
+printf("============================================\n");
+
+result = standing_sync_apply_json(
+    database,
+    provider,
+    competition_id,
+    season_id,
+    response.body,
+    stats
+);
+
+if (result != SQLITE_OK) {
+    fprintf(stderr,
+        "[StandingSync] Error procesando la respuesta. "
+        "Código SQLite: %d\n",
+        result
     );
+}
 
     api_response_free(&response);
 

@@ -7,6 +7,7 @@
 GtkWidget *standings_view_create(
     Database *database,
     int competition_id,
+    int season_id,
     GtkStack *stack
 );
 

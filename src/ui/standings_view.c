@@ -8,6 +8,7 @@
 #include "sports/team.h"
 #include "sports/team_repository.h"
 #include "ui/team_detail_view.h"
+#include <sqlite3.h>
 
 #define STANDINGS_MAX_TEAMS 40
 
@@ -73,67 +74,7 @@ static GtkWidget *create_label(
     return label;
 }
 
-static int get_current_season(
-    Database *database,
-    int competition_id,
-    int *season_id,
-    char *season_name,
-    size_t name_capacity
-)
-{
-    sqlite3 *connection = database_get_connection(database);
 
-    if (connection == NULL) {
-        return SQLITE_MISUSE;
-    }
-
-    const char *sql =
-        "SELECT id, name "
-        "FROM seasons "
-        "WHERE competition_id = ?1 "
-        "ORDER BY is_current DESC, name DESC "
-        "LIMIT 1;";
-
-    sqlite3_stmt *statement = NULL;
-
-    int result = sqlite3_prepare_v2(
-        connection,
-        sql,
-        -1,
-        &statement,
-        NULL
-    );
-
-    if (result != SQLITE_OK) {
-        return result;
-    }
-
-    sqlite3_bind_int(statement, 1, competition_id);
-
-    result = sqlite3_step(statement);
-
-    if (result == SQLITE_ROW) {
-        *season_id = sqlite3_column_int(statement, 0);
-
-        const unsigned char *name =
-            sqlite3_column_text(statement, 1);
-
-        snprintf(
-            season_name,
-            name_capacity,
-            "%s",
-            name != NULL ? (const char *)name : ""
-        );
-
-        result = SQLITE_OK;
-    } else if (result == SQLITE_DONE) {
-        result = SQLITE_NOTFOUND;
-    }
-
-    sqlite3_finalize(statement);
-
-    return result;
-}
 
 static void attach_cell(
     GtkGrid *grid,
@@ -332,27 +273,121 @@ static GtkWidget *create_table(
     return container;
 }
 
+typedef struct {
+    Database *database;
+    GtkStack *stack;
+    GtkWidget *content;
+    int season_ids[64];
+    char season_names[64][32];
+    size_t count;
+} SeasonSelectorContext;
+
+static void clear_box(GtkWidget *box)
+{
+    GtkWidget *child;
+
+    while ((child = gtk_widget_get_first_child(box)) != NULL) {
+        gtk_box_remove(GTK_BOX(box), child);
+    }
+}
+
+static void render_selected_season(
+    SeasonSelectorContext *context,
+    unsigned int selected
+)
+{
+    clear_box(context->content);
+
+    if (selected >= context->count) {
+        return;
+    }
+
+    int season_id = context->season_ids[selected];
+
+    char season_text[64];
+
+    snprintf(
+        season_text,
+        sizeof(season_text),
+        "Temporada %s",
+        context->season_names[selected]
+    );
+
+    GtkWidget *label = gtk_label_new(season_text);
+    gtk_widget_add_css_class(label, "page-subtitle");
+    gtk_widget_set_halign(label, GTK_ALIGN_START);
+
+    gtk_box_append(GTK_BOX(context->content), label);
+
+    Standing standings[STANDINGS_MAX_TEAMS];
+
+    size_t count = standing_repository_get_by_season(
+        context->database,
+        season_id,
+        standings,
+        STANDINGS_MAX_TEAMS
+    );
+
+    if (count == 0) {
+        gtk_box_append(
+            GTK_BOX(context->content),
+            create_empty_state(
+                "Esta temporada todavía no tiene clasificación "
+                "sincronizada. Los equipos y plantillas pueden "
+                "estar disponibles independientemente."
+            )
+        );
+
+        return;
+    }
+
+    gtk_box_append(
+        GTK_BOX(context->content),
+        create_table(
+            context->database,
+            standings,
+            count,
+            season_id,
+            context->stack
+        )
+    );
+}
+
+static void on_season_changed(
+    GObject *object,
+    GParamSpec *pspec,
+    gpointer user_data
+)
+{
+    (void)pspec;
+
+    SeasonSelectorContext *context = user_data;
+
+    unsigned int selected = gtk_drop_down_get_selected(
+        GTK_DROP_DOWN(object)
+    );
+
+    render_selected_season(context, selected);
+}
+
 GtkWidget *standings_view_create(
     Database *database,
     int competition_id,
+    int season_id,
     GtkStack *stack
 )
 {
     if (database == NULL ||
         database_get_connection(database) == NULL ||
         competition_id <= 0 ||
+        season_id <= 0 ||
         stack == NULL) {
         return create_empty_state(
-            "No se pudo acceder a la base de datos."
+            "No se pudo consultar la clasificación."
         );
     }
 
-    GtkWidget *view;
-    GtkWidget *header;
-    GtkWidget *title;
-    GtkWidget *season_label;
-
-    view = gtk_box_new(
+    GtkWidget *view = gtk_box_new(
         GTK_ORIENTATION_VERTICAL,
         14
     );
@@ -362,71 +397,12 @@ GtkWidget *standings_view_create(
         "competition-detail-section"
     );
 
-    header = gtk_box_new(
-        GTK_ORIENTATION_VERTICAL,
-        5
-    );
+    GtkWidget *title = gtk_label_new("Clasificación");
 
-    title = gtk_label_new("Clasificación");
+    gtk_widget_add_css_class(title, "region-title");
+    gtk_widget_set_halign(title, GTK_ALIGN_START);
 
-    gtk_widget_add_css_class(
-        title,
-        "region-title"
-    );
-
-    gtk_widget_set_halign(
-        title,
-        GTK_ALIGN_START
-    );
-
-    int season_id = 0;
-    char season_name[32] = {0};
-
-    int result = get_current_season(
-        database,
-        competition_id,
-        &season_id,
-        season_name,
-        sizeof(season_name)
-    );
-
-    if (result != SQLITE_OK) {
-        gtk_box_append(GTK_BOX(view), title);
-
-        gtk_box_append(
-            GTK_BOX(view),
-            create_empty_state(
-                "Esta competición todavía no tiene temporadas registradas."
-            )
-        );
-
-        return view;
-    }
-
-    char season_text[64];
-
-    snprintf(
-        season_text,
-        sizeof(season_text),
-        "Temporada %s",
-        season_name
-    );
-
-    season_label = gtk_label_new(season_text);
-
-    gtk_widget_add_css_class(
-        season_label,
-        "page-subtitle"
-    );
-
-    gtk_widget_set_halign(
-        season_label,
-        GTK_ALIGN_START
-    );
-
-    gtk_box_append(GTK_BOX(header), title);
-    gtk_box_append(GTK_BOX(header), season_label);
-    gtk_box_append(GTK_BOX(view), header);
+    gtk_box_append(GTK_BOX(view), title);
 
     Standing standings[STANDINGS_MAX_TEAMS];
 
@@ -441,8 +417,8 @@ GtkWidget *standings_view_create(
         gtk_box_append(
             GTK_BOX(view),
             create_empty_state(
-                "Todavía no hay posiciones disponibles. "
-                "Sincroniza la clasificación para consultar los resultados."
+                "Esta temporada todavía no tiene clasificación "
+                "sincronizada."
             )
         );
 

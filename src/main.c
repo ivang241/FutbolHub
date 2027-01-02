@@ -12,6 +12,7 @@
 #include "sports/competition_sync.h"
 #include "sports/team_sync.h"
 #include "sports/player_sync.h"
+#include "sports/standing_sync.h"
 
 static Database database = {0};
 
@@ -309,6 +310,82 @@ if (argc == 3 &&
             ? EXIT_SUCCESS
             : EXIT_FAILURE;
     }
+
+    /*
+ * Sincronización manual de clasificación.
+ *
+ * Uso:
+ * FutbolHub.exe --sync-standings COMPETITION_ID SEASON_ID SEASON_YEAR
+ */
+if (argc == 5 &&
+    strcmp(argv[1], "--sync-standings") == 0) {
+
+    int competition_id = atoi(argv[2]);
+    int season_id = atoi(argv[3]);
+    int season_year = atoi(argv[4]);
+
+    if (competition_id <= 0 ||
+        season_id <= 0 ||
+        season_year <= 0) {
+
+        g_printerr("Parámetros no válidos.\n");
+        database_close(&database);
+        return EXIT_FAILURE;
+    }
+
+    ApiClient client = {0};
+    StandingSyncStats stats = {0};
+
+    g_print("\n====================================\n");
+    g_print(" FUTBOLHUB - SINCRONIZACION CLASIFICACION\n");
+    g_print("====================================\n");
+
+    if (api_client_init(&client) != 0) {
+        g_printerr(
+            "No se pudo inicializar el cliente API. "
+            "Comprueba FOOTBALL_API_KEY.\n"
+        );
+
+        database_close(&database);
+        return EXIT_FAILURE;
+    }
+
+    g_print("Competición interna: %d\n", competition_id);
+    g_print("Temporada interna: %d\n", season_id);
+    g_print("Año: %d\n\n", season_year);
+
+    int result = standing_sync_refresh(
+        &database,
+        &client,
+        "api-football",
+        competition_id,
+        season_id,
+        season_year,
+        &stats
+    );
+
+    api_client_cleanup(&client);
+
+    g_print("\n========== RESULTADOS ==========\n");
+    g_print("Posiciones recibidas: %zu\n", stats.received);
+    g_print("Posiciones guardadas: %zu\n", stats.saved);
+    g_print("Registros fallidos:   %zu\n", stats.failed);
+
+    if (result == SQLITE_OK) {
+        g_print("\nClasificación sincronizada correctamente.\n");
+    } else {
+        g_printerr(
+            "\nError al sincronizar clasificación. Código: %d\n",
+            result
+        );
+    }
+
+    database_close(&database);
+
+    return result == SQLITE_OK
+        ? EXIT_SUCCESS
+        : EXIT_FAILURE;
+}
 
 
     g_free(database_path);
