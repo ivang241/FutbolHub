@@ -4,20 +4,21 @@
 #include "sports/competition.h"
 #include "sports/competition_repository.h"
 #include "ui/scroll_view.h"
-
-typedef struct {
-    GtkStack *stack;
-} DetailContext;
+#include "ui/standings_view.h"
 
 static void on_back_clicked(
-    GtkButton *button, 
-    gpointer user_data)
+    GtkButton *button,
+    gpointer user_data
+)
 {
     (void)button;
 
     GtkStack *stack = GTK_STACK(user_data);
 
-    gtk_stack_set_visible_child_name(stack, "competitions");
+    gtk_stack_set_visible_child_name(
+        stack,
+        "competitions"
+    );
 }
 
 static GtkWidget *create_information_row(
@@ -29,18 +30,21 @@ static GtkWidget *create_information_row(
     GtkWidget *label;
     GtkWidget *value;
 
-    row = gtk_box_new(
-        GTK_ORIENTATION_HORIZONTAL,
-        12
-    );
+    row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 
     label = gtk_label_new(label_text);
-    gtk_widget_add_css_class(label, "competition-detail-label");
+    gtk_widget_add_css_class(
+        label,
+        "competition-detail-label"
+    );
     gtk_widget_set_halign(label, GTK_ALIGN_START);
     gtk_widget_set_hexpand(label, TRUE);
 
     value = gtk_label_new(value_text);
-    gtk_widget_add_css_class(value, "competition-detail-value");
+    gtk_widget_add_css_class(
+        value,
+        "competition-detail-value"
+    );
     gtk_widget_set_halign(value, GTK_ALIGN_END);
 
     gtk_box_append(GTK_BOX(row), label);
@@ -58,10 +62,7 @@ static GtkWidget *create_section_placeholder(
     GtkWidget *title;
     GtkWidget *description;
 
-    section = gtk_box_new(
-        GTK_ORIENTATION_VERTICAL,
-        8
-    );
+    section = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
 
     gtk_widget_add_css_class(
         section,
@@ -108,23 +109,12 @@ GtkWidget *competition_detail_view_create(
     GtkWidget *information;
     GtkWidget *content;
 
-    DetailContext *context = g_new0(
-        DetailContext,
-        1
-    );
-
-    context->stack = stack;
-
     view = gtk_box_new(
         GTK_ORIENTATION_VERTICAL,
         24
     );
 
     gtk_widget_add_css_class(view, "home-view");
-
-    /*
-     * Navigation header
-     */
 
     header = gtk_box_new(
         GTK_ORIENTATION_VERTICAL,
@@ -186,10 +176,6 @@ GtkWidget *competition_detail_view_create(
 
     gtk_box_append(GTK_BOX(header), back_button);
     gtk_box_append(GTK_BOX(header), heading);
-
-    /*
-     * Competition information
-     */
 
     information = gtk_box_new(
         GTK_ORIENTATION_VERTICAL,
@@ -281,10 +267,6 @@ GtkWidget *competition_detail_view_create(
         g_free(division_text);
     }
 
-    /*
-     * Future sections
-     */
-
     content = gtk_box_new(
         GTK_ORIENTATION_VERTICAL,
         18
@@ -292,9 +274,9 @@ GtkWidget *competition_detail_view_create(
 
     gtk_box_append(
         GTK_BOX(content),
-        create_section_placeholder(
-            "Clasificación",
-            "La tabla de posiciones y el rendimiento de los equipos participantes aparecerán aquí."
+        standings_view_create(
+            database,
+            competition_id
         )
     );
 
@@ -305,7 +287,6 @@ GtkWidget *competition_detail_view_create(
             "Aquí aparecerán el calendario, las jornadas y los resultados de la competición."
         )
     );
-
 
     gtk_box_append(
         GTK_BOX(content),
@@ -318,7 +299,6 @@ GtkWidget *competition_detail_view_create(
     gtk_box_append(GTK_BOX(view), header);
     gtk_box_append(GTK_BOX(view), information);
     gtk_box_append(GTK_BOX(view), content);
-
 
     return scroll_view_create(view);
 }
