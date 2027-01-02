@@ -1,4 +1,3 @@
-
 #include "api/api_mappers.h"
 
 #include <stdio.h>
@@ -14,7 +13,9 @@ static int copy_json_string(
 {
     struct json_object *value = NULL;
 
-    if (destination == NULL || capacity == 0) {
+    if (object == NULL ||
+        destination == NULL ||
+        capacity == 0) {
         return -1;
     }
 
@@ -46,7 +47,7 @@ static int read_positive_integer(
 {
     struct json_object *value = NULL;
 
-    if (destination == NULL) {
+    if (object == NULL || destination == NULL) {
         return -1;
     }
 
@@ -183,15 +184,13 @@ int api_mapper_read_league(
         return -1;
     }
 
-    if (copy_json_string(
-            league_object,
-            "type",
-            league->type,
-            sizeof(league->type),
-            0
-        ) != 0) {
-        return -1;
-    }
+    copy_json_string(
+        league_object,
+        "type",
+        league->type,
+        sizeof(league->type),
+        0
+    );
 
     if (json_object_object_get_ex(
             item, "country", &country_object) &&
@@ -216,6 +215,83 @@ int api_mapper_read_league(
     }
 
     read_seasons(item, league);
+
+    return 0;
+}
+
+int api_mapper_read_team(
+    struct json_object *item,
+    ApiTeam *team
+)
+{
+    if (item == NULL || team == NULL ||
+        !json_object_is_type(item, json_type_object)) {
+        return -1;
+    }
+
+    memset(team, 0, sizeof(*team));
+
+    struct json_object *team_object = NULL;
+
+    if (!json_object_object_get_ex(
+            item,
+            "team",
+            &team_object
+        ) ||
+        team_object == NULL ||
+        !json_object_is_type(team_object, json_type_object)) {
+        return -1;
+    }
+
+    if (read_positive_integer(
+            team_object,
+            "id",
+            &team->external_id,
+            1
+        ) != 0) {
+        return -1;
+    }
+
+    if (copy_json_string(
+            team_object,
+            "name",
+            team->name,
+            sizeof(team->name),
+            1
+        ) != 0) {
+        return -1;
+    }
+
+    copy_json_string(
+        team_object,
+        "code",
+        team->code,
+        sizeof(team->code),
+        0
+    );
+
+    copy_json_string(
+        team_object,
+        "country",
+        team->country_name,
+        sizeof(team->country_name),
+        0
+    );
+
+    copy_json_string(
+        team_object,
+        "logo",
+        team->logo_url,
+        sizeof(team->logo_url),
+        0
+    );
+
+    read_positive_integer(
+        team_object,
+        "founded",
+        &team->founded,
+        0
+    );
 
     return 0;
 }

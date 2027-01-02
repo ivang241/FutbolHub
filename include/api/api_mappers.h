@@ -1,4 +1,3 @@
-
 #ifndef FUTBOLHUB_API_MAPPERS_H
 #define FUTBOLHUB_API_MAPPERS_H
 
@@ -27,17 +26,25 @@ typedef struct {
     int current_season;
 } ApiLeague;
 
-/*
- * Convierte un elemento de response del endpoint /leagues
- * en una estructura ApiLeague.
- *
- * Devuelve:
- *   0  si se convierte correctamente.
- *  -1  si el objeto es inválido o faltan campos obligatorios.
- */
+typedef struct {
+    int external_id;
+
+    char name[100];
+    char code[10];
+    char country_name[80];
+    char logo_url[512];
+
+    int founded;
+} ApiTeam;
+
 int api_mapper_read_league(
     struct json_object *item,
     ApiLeague *league
+);
+
+int api_mapper_read_team(
+    struct json_object *item,
+    ApiTeam *team
 );
 
 #endif
