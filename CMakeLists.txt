@@ -51,6 +51,7 @@ add_executable(FutbolHub
     src/ui/scroll_view.c
     src/ui/competition_detail_view.c
     src/ui/standings_view.c
+    src/ui/team_detail_view.c
 
     # Competition synchronization
     src/sports/competition_sync.c

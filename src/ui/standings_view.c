@@ -7,8 +7,57 @@
 #include "sports/standing_repository.h"
 #include "sports/team.h"
 #include "sports/team_repository.h"
+#include "ui/team_detail_view.h"
 
 #define STANDINGS_MAX_TEAMS 40
+
+typedef struct {
+    Database *database;
+    GtkStack *stack;
+    int team_id;
+    int season_id;
+} TeamButtonContext;
+
+static void on_team_clicked(GtkButton *button, gpointer user_data)
+{
+    (void)button;
+
+    TeamButtonContext *context = user_data;
+
+    GtkWidget *existing = gtk_stack_get_child_by_name(
+        context->stack,
+        "team-detail"
+    );
+
+    if (existing != NULL) {
+        gtk_stack_remove(context->stack, existing);
+    }
+
+    GtkWidget *detail = team_detail_view_create(
+        context->database,
+        context->team_id,
+        context->season_id,
+        context->stack
+    );
+
+    gtk_stack_add_named(
+        context->stack,
+        detail,
+        "team-detail"
+    );
+
+    gtk_stack_set_visible_child_name(
+        context->stack,
+        "team-detail"
+    );
+
+    g_object_set_data_full(
+        G_OBJECT(detail),
+        "team-button-context",
+        context,
+        g_free
+    );
+}
 
 static GtkWidget *create_label(
     const char *text,
@@ -157,47 +206,22 @@ static GtkWidget *create_empty_state(
 static GtkWidget *create_table(
     Database *database,
     const Standing *standings,
-    size_t count
+    size_t count,
+    int season_id,
+    GtkStack *stack
 )
 {
-    GtkWidget *container;
-    GtkWidget *grid;
+    GtkWidget *container = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    GtkWidget *grid = gtk_grid_new();
 
-    container = gtk_box_new(
-        GTK_ORIENTATION_VERTICAL,
-        8
-    );
-
-    gtk_widget_add_css_class(
-        container,
-        "standings-container"
-    );
-
-    grid = gtk_grid_new();
-
-    gtk_grid_set_column_spacing(
-        GTK_GRID(grid),
-        12
-    );
-
-    gtk_grid_set_row_spacing(
-        GTK_GRID(grid),
-        10
-    );
-
+    gtk_widget_add_css_class(container, "standings-container");
+    gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
+    gtk_grid_set_row_spacing(GTK_GRID(grid), 10);
     gtk_widget_set_hexpand(grid, TRUE);
 
     const char *headers[] = {
-        "POS",
-        "EQUIPO",
-        "PJ",
-        "PG",
-        "PE",
-        "PP",
-        "GF",
-        "GC",
-        "DG",
-        "PTS"
+        "POS", "EQUIPO", "PJ", "PG", "PE",
+        "PP", "GF", "GC", "DG", "PTS"
     };
 
     for (int i = 0; i < 10; i++) {
@@ -222,10 +246,9 @@ static GtkWidget *create_table(
             &team
         );
 
-        const char *team_name =
-            team_result == SQLITE_OK
-                ? team.name
-                : "Equipo desconocido";
+        const char *team_name = team_result == SQLITE_OK
+            ? team.name
+            : "Equipo desconocido";
 
         char position[16];
         char played[16];
@@ -249,47 +272,54 @@ static GtkWidget *create_table(
 
         int row = (int)i + 1;
 
-        const char *position_class =
-            standing->position <= 4
-                ? "standings-position-highlight"
-                : "standings-cell";
-
         attach_cell(
             GTK_GRID(grid),
             position,
-            position_class,
+            standing->position <= 4
+                ? "standings-position-highlight"
+                : "standings-cell",
             0,
             row,
             GTK_ALIGN_CENTER
         );
 
-        attach_cell(
-            GTK_GRID(grid),
-            team_name,
-            "standings-team",
-            1,
-            row,
-            GTK_ALIGN_START
+        GtkWidget *team_button = gtk_button_new_with_label(team_name);
+        gtk_widget_add_css_class(team_button, "standings-team");
+        gtk_widget_set_halign(team_button, GTK_ALIGN_START);
+
+        TeamButtonContext *context = g_new0(TeamButtonContext, 1);
+        context->database = database;
+        context->stack = stack;
+        context->team_id = standing->team_id;
+        context->season_id = season_id;
+
+        g_object_set_data_full(
+            G_OBJECT(team_button),
+            "team-context",
+            context,
+            g_free
         );
 
+        g_signal_connect(
+            team_button,
+            "clicked",
+            G_CALLBACK(on_team_clicked),
+            context
+        );
+
+        gtk_grid_attach(GTK_GRID(grid), team_button, 1, row, 1, 1);
+
         const char *values[] = {
-            played,
-            won,
-            drawn,
-            lost,
-            goals_for,
-            goals_against,
-            goal_difference,
-            points
+            played, won, drawn, lost,
+            goals_for, goals_against,
+            goal_difference, points
         };
 
         for (int j = 0; j < 8; j++) {
             attach_cell(
                 GTK_GRID(grid),
                 values[j],
-                j == 7
-                    ? "standings-points"
-                    : "standings-cell",
+                j == 7 ? "standings-points" : "standings-cell",
                 j + 2,
                 row,
                 GTK_ALIGN_CENTER
@@ -304,12 +334,14 @@ static GtkWidget *create_table(
 
 GtkWidget *standings_view_create(
     Database *database,
-    int competition_id
+    int competition_id,
+    GtkStack *stack
 )
 {
     if (database == NULL ||
         database_get_connection(database) == NULL ||
-        competition_id <= 0) {
+        competition_id <= 0 ||
+        stack == NULL) {
         return create_empty_state(
             "No se pudo acceder a la base de datos."
         );
@@ -422,7 +454,9 @@ GtkWidget *standings_view_create(
         create_table(
             database,
             standings,
-            count
+            count,
+            season_id,
+            stack
         )
     );
 

@@ -5,6 +5,7 @@
 #include "sports/competition_repository.h"
 #include "ui/scroll_view.h"
 #include "ui/standings_view.h"
+#include "ui/team_detail_view.h"
 
 static void on_back_clicked(
     GtkButton *button,
@@ -276,7 +277,8 @@ GtkWidget *competition_detail_view_create(
         GTK_BOX(content),
         standings_view_create(
             database,
-            competition_id
+            competition_id,
+            stack
         )
     );
 
