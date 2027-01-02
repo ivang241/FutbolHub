@@ -216,6 +216,283 @@ static void test_team_mapper(void)
     }
 }
 
+
+static void test_player_mapper(void)
+{
+    const char *json =
+        "{"
+        "  \"player\": {"
+        "    \"id\": 276,"
+        "    \"name\": \"Kylian Mbappe\","
+        "    \"firstname\": \"Kylian\","
+        "    \"lastname\": \"Mbappe\","
+        "    \"age\": 27,"
+        "    \"birth\": {"
+        "      \"date\": \"1998-12-20\""
+        "    },"
+        "    \"nationality\": \"France\","
+        "    \"position\": \"Attacker\","
+        "    \"photo\": \"https://example.com/mbappe.png\""
+        "  }"
+        "}";
+
+    struct json_object *item = json_tokener_parse(json);
+    ApiPlayer player = {0};
+
+    CHECK(item != NULL, "JSON de jugador válido");
+
+    CHECK(
+        api_mapper_read_player(item, &player) == 0,
+        "Conversión de jugador correcta"
+    );
+
+    CHECK(
+        player.external_id == 276,
+        "ID externo del jugador correcto"
+    );
+
+    CHECK(
+        strcmp(player.name, "Kylian Mbappe") == 0,
+        "Nombre completo correcto"
+    );
+
+    CHECK(
+        strcmp(player.first_name, "Kylian") == 0,
+        "Nombre de pila correcto"
+    );
+
+    CHECK(
+        strcmp(player.last_name, "Mbappe") == 0,
+        "Apellido correcto"
+    );
+
+    CHECK(
+        strcmp(player.date_of_birth, "1998-12-20") == 0,
+        "Fecha de nacimiento correcta"
+    );
+
+    CHECK(
+        strcmp(player.nationality, "France") == 0,
+        "Nacionalidad correcta"
+    );
+
+    CHECK(
+        strcmp(player.position, "Attacker") == 0,
+        "Posición correcta"
+    );
+
+    CHECK(
+        strcmp(
+            player.photo_url,
+            "https://example.com/mbappe.png"
+        ) == 0,
+        "Fotografía correcta"
+    );
+
+    const char *statistics_json =
+        "{"
+        "  \"player\": {"
+        "    \"id\": 33,"
+        "    \"name\": \"Player Example\""
+        "  },"
+        "  \"statistics\": [{"
+        "    \"games\": {"
+        "      \"position\": \"Defender\""
+        "    }"
+        "  }]"
+        "}";
+
+    struct json_object *statistics_item =
+        json_tokener_parse(statistics_json);
+
+    ApiPlayer statistics_player = {0};
+
+    CHECK(
+        api_mapper_read_player(
+            statistics_item,
+            &statistics_player
+        ) == 0 &&
+        strcmp(statistics_player.position, "Defender") == 0,
+        "Lee posición desde statistics cuando está disponible"
+    );
+
+    CHECK(
+        api_mapper_read_player(NULL, &player) == -1,
+        "Rechaza jugador nulo"
+    );
+
+    struct json_object *invalid =
+        json_tokener_parse("{\"statistics\":[]}");
+
+    CHECK(
+        api_mapper_read_player(invalid, &player) == -1,
+        "Rechaza respuesta sin objeto player"
+    );
+
+    struct json_object *missing_id =
+        json_tokener_parse(
+            "{\"player\":{\"name\":\"Jugador\"}}"
+        );
+
+    CHECK(
+        api_mapper_read_player(missing_id, &player) == -1,
+        "Rechaza jugador sin ID externo"
+    );
+
+    struct json_object *missing_name =
+        json_tokener_parse(
+            "{\"player\":{\"id\":100}}"
+        );
+
+    CHECK(
+        api_mapper_read_player(missing_name, &player) == -1,
+        "Rechaza jugador sin nombre"
+    );
+
+    if (item != NULL) {
+        json_object_put(item);
+    }
+
+    if (statistics_item != NULL) {
+        json_object_put(statistics_item);
+    }
+
+    if (invalid != NULL) {
+        json_object_put(invalid);
+    }
+
+    if (missing_id != NULL) {
+        json_object_put(missing_id);
+    }
+
+    if (missing_name != NULL) {
+        json_object_put(missing_name);
+    }
+}
+
+static void test_match_mapper(void)
+{
+    const char *json =
+        "{"
+        "\"fixture\":{"
+            "\"id\":123456,"
+            "\"date\":\"2026-12-30T20:00:00+00:00\","
+            "\"status\":{\"short\":\"FT\"},"
+            "\"venue\":{\"name\":\"Santiago Bernabeu\"}"
+        "},"
+        "\"league\":{"
+            "\"id\":140,"
+            "\"season\":2026"
+        "},"
+        "\"teams\":{"
+            "\"home\":{\"id\":541,\"name\":\"Real Madrid\"},"
+            "\"away\":{\"id\":529,\"name\":\"Barcelona\"}"
+        "},"
+        "\"goals\":{\"home\":3,\"away\":1}"
+        "}";
+
+    struct json_object *item = json_tokener_parse(json);
+    ApiMatch match = {0};
+
+    CHECK(item != NULL, "JSON de partido válido");
+
+    CHECK(
+        api_mapper_read_match(item, &match) == 0,
+        "Convierte partido correctamente"
+    );
+
+    CHECK(
+        match.external_id == 123456,
+        "ID externo del partido correcto"
+    );
+
+    CHECK(
+        match.competition_external_id == 140,
+        "ID externo de competición correcto"
+    );
+
+    CHECK(
+        match.season_year == 2026,
+        "Temporada correcta"
+    );
+
+    CHECK(
+        match.home_team_external_id == 541 &&
+        match.away_team_external_id == 529,
+        "Identificadores de equipos correctos"
+    );
+
+    CHECK(
+        strcmp(match.match_date, "2026-12-30") == 0,
+        "Fecha del partido correcta"
+    );
+
+    CHECK(
+        strcmp(match.status, "FT") == 0,
+        "Estado del partido correcto"
+    );
+
+    CHECK(
+        match.has_score &&
+        match.home_score == 3 &&
+        match.away_score == 1,
+        "Marcador correcto"
+    );
+
+    CHECK(
+        strcmp(match.venue, "Santiago Bernabeu") == 0,
+        "Estadio correcto"
+    );
+
+    CHECK(
+        api_mapper_read_match(NULL, &match) == -1,
+        "Rechaza partido nulo"
+    );
+
+    struct json_object *invalid =
+        json_tokener_parse("{\"fixture\":{}}");
+
+    CHECK(
+        api_mapper_read_match(invalid, &match) == -1,
+        "Rechaza partido sin identificador"
+    );
+
+    const char *unplayed_json =
+        "{"
+        "\"fixture\":{"
+            "\"id\":123457,"
+            "\"date\":\"2026-12-31T20:00:00+00:00\","
+            "\"status\":{\"short\":\"NS\"}"
+        "},"
+        "\"league\":{\"id\":140,\"season\":2026},"
+        "\"teams\":{"
+            "\"home\":{\"id\":541},"
+            "\"away\":{\"id\":529}"
+        "},"
+        "\"goals\":{\"home\":null,\"away\":null}"
+        "}";
+
+    struct json_object *unplayed =
+        json_tokener_parse(unplayed_json);
+
+    ApiMatch scheduled = {0};
+
+    CHECK(
+        api_mapper_read_match(unplayed, &scheduled) == 0,
+        "Acepta partido sin jugar"
+    );
+
+    CHECK(
+        !scheduled.has_score,
+        "No inventa marcador para partido pendiente"
+    );
+
+    if (item != NULL) json_object_put(item);
+    if (invalid != NULL) json_object_put(invalid);
+    if (unplayed != NULL) json_object_put(unplayed);
+}
+
+
 int main(void)
 {
     printf("\n====================================\n");
@@ -224,6 +501,8 @@ int main(void)
 
     test_league_mapper();
     test_team_mapper();
+    test_player_mapper();
+    test_match_mapper();
 
     printf(
         "\nResultados: %d correctas, %d fallidas.\n",

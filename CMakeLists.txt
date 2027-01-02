@@ -62,6 +62,23 @@ add_executable(FutbolHub
     # Team domain
     src/sports/team.c
     src/sports/team_repository.c
+    src/sports/team_sync.c
+
+    # Player domain
+    src/sports/player.c
+    src/sports/player_repository.c
+
+    # Player synchronization
+    src/sports/player_sync.c
+
+
+    src/sports/match_sync.c
+
+    src/sports/standing_repository.c
+
+    src/api/api_standings_mapper.c
+
+    src/sports/standing_sync.c
 
 )
 
@@ -197,6 +214,75 @@ if(BUILD_TESTING)
         tests/test_team_repository.c
         src/sports/team_repository.c
         src/database/database.c
+    )
+
+    # Team synchronization
+    add_futbolhub_test(test_team_sync
+        tests/test_team_sync.c
+        src/sports/team_sync.c
+        src/sports/team_repository.c
+        src/database/provider_mapping_repository.c
+        src/database/database.c
+        src/api/api_client.c
+        src/api/api_parser.c
+        src/api/api_mappers.c
+    )
+
+    # Player repository
+    add_futbolhub_test(test_player_repository
+        tests/test_player_repository.c
+        src/sports/player_repository.c
+        src/database/database.c
+    )
+
+    # Player synchronization
+    add_futbolhub_test(test_player_sync
+        tests/test_player_sync.c
+        src/sports/player_sync.c
+        src/sports/player_repository.c
+        src/database/provider_mapping_repository.c
+        src/database/database.c
+        src/api/api_client.c
+        src/api/api_parser.c
+        src/api/api_mappers.c
+    )
+
+    # Match synchronization
+    add_futbolhub_test(test_match_sync
+        tests/test_match_sync.c
+        src/sports/match_sync.c
+        src/sports/match_repository.c
+        src/sports/match.c
+        src/database/provider_mapping_repository.c
+        src/database/database.c
+        src/api/api_client.c
+        src/api/api_parser.c
+        src/api/api_mappers.c
+    )
+
+    # Standing repository
+    add_futbolhub_test(test_standing_repository
+        tests/test_standing_repository.c
+        src/sports/standing_repository.c
+        src/database/database.c
+    )
+
+    # API standings mapper
+    add_futbolhub_test(test_api_standings_mapper
+        tests/test_api_standings_mapper.c
+        src/api/api_standings_mapper.c
+    )
+
+    # Standing synchronization
+    add_futbolhub_test(test_standing_sync
+        tests/test_standing_sync.c
+        src/sports/standing_sync.c
+        src/sports/standing_repository.c
+        src/database/provider_mapping_repository.c
+        src/database/database.c
+        src/api/api_parser.c
+        src/api/api_standings_mapper.c
+        src/api/api_client.c
     )
 
 endif()

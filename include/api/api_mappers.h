@@ -37,6 +37,21 @@ typedef struct {
     int founded;
 } ApiTeam;
 
+typedef struct {
+    int external_id;
+
+    char name[120];
+    char first_name[80];
+    char last_name[80];
+
+    char date_of_birth[16];
+    char nationality[80];
+
+    char position[40];
+    char photo_url[512];
+
+} ApiPlayer;
+
 int api_mapper_read_league(
     struct json_object *item,
     ApiLeague *league
@@ -45,6 +60,38 @@ int api_mapper_read_league(
 int api_mapper_read_team(
     struct json_object *item,
     ApiTeam *team
+);
+
+int api_mapper_read_player(
+    struct json_object *item,
+    ApiPlayer *player
+);
+
+typedef struct {
+    int external_id;
+
+    int competition_external_id;
+    int season_year;
+
+    int home_team_external_id;
+    int away_team_external_id;
+
+    char match_date[11];
+    char start_time[32];
+
+    char status[16];
+
+    int home_score;
+    int away_score;
+
+    int has_score;
+
+    char venue[150];
+} ApiMatch;
+
+int api_mapper_read_match(
+    struct json_object *item,
+    ApiMatch *match
 );
 
 #endif

@@ -1,3 +1,4 @@
+
 #include "api/api_mappers.h"
 
 #include <stdio.h>
@@ -292,6 +293,362 @@ int api_mapper_read_team(
         &team->founded,
         0
     );
+
+    return 0;
+}
+
+
+
+int api_mapper_read_player(
+    struct json_object *item,
+    ApiPlayer *player
+)
+{
+    if (item == NULL ||
+        player == NULL ||
+        !json_object_is_type(item, json_type_object)) {
+        return -1;
+    }
+
+    memset(player, 0, sizeof(*player));
+
+        struct json_object *player_object = NULL;
+
+    /*
+     * /players/squads entrega el jugador directamente.
+     * Otros endpoints pueden entregarlo dentro de "player".
+     */
+    if (json_object_object_get_ex(
+            item,
+            "player",
+            &player_object
+        )) {
+
+        if (player_object == NULL ||
+            !json_object_is_type(
+                player_object,
+                json_type_object
+            )) {
+            return -1;
+        }
+
+    } else {
+        player_object = item;
+    }
+
+    if (read_positive_integer(
+            player_object,
+            "id",
+            &player->external_id,
+            1
+        ) != 0) {
+        return -1;
+    }
+
+    if (copy_json_string(
+            player_object,
+            "name",
+            player->name,
+            sizeof(player->name),
+            1
+        ) != 0) {
+        return -1;
+    }
+
+    copy_json_string(
+        player_object,
+        "firstname",
+        player->first_name,
+        sizeof(player->first_name),
+        0
+    );
+
+    copy_json_string(
+        player_object,
+        "lastname",
+        player->last_name,
+        sizeof(player->last_name),
+        0
+    );
+
+    copy_json_string(
+        player_object,
+        "nationality",
+        player->nationality,
+        sizeof(player->nationality),
+        0
+    );
+
+    copy_json_string(
+        player_object,
+        "photo",
+        player->photo_url,
+        sizeof(player->photo_url),
+        0
+    );
+
+    /* Fecha de nacimiento */
+    struct json_object *birth_object = NULL;
+
+    if (json_object_object_get_ex(
+            player_object,
+            "birth",
+            &birth_object
+        ) &&
+        birth_object != NULL &&
+        json_object_is_type(birth_object, json_type_object)) {
+
+        copy_json_string(
+            birth_object,
+            "date",
+            player->date_of_birth,
+            sizeof(player->date_of_birth),
+            0
+        );
+    }
+
+    /* Posición directa, si existe */
+    copy_json_string(
+        player_object,
+        "position",
+        player->position,
+        sizeof(player->position),
+        0
+    );
+
+    /* Alternativa: statistics[].games.position */
+    if (player->position[0] == '\0') {
+
+        struct json_object *statistics = NULL;
+
+        if (json_object_object_get_ex(
+                item,
+                "statistics",
+                &statistics
+            ) &&
+            statistics != NULL &&
+            json_object_is_type(statistics, json_type_array) &&
+            json_object_array_length(statistics) > 0) {
+
+            struct json_object *first_statistics =
+                json_object_array_get_idx(statistics, 0);
+
+            struct json_object *games = NULL;
+
+            if (first_statistics != NULL &&
+                json_object_is_type(
+                    first_statistics,
+                    json_type_object
+                ) &&
+                json_object_object_get_ex(
+                    first_statistics,
+                    "games",
+                    &games
+                ) &&
+                games != NULL &&
+                json_object_is_type(games, json_type_object)) {
+
+                copy_json_string(
+                    games,
+                    "position",
+                    player->position,
+                    sizeof(player->position),
+                    0
+                );
+            }
+        }
+    }
+
+    return 0;
+}
+
+static int read_optional_integer(
+    struct json_object *object,
+    const char *key,
+    int *destination
+)
+{
+    struct json_object *value = NULL;
+
+    *destination = 0;
+
+    if (!json_object_object_get_ex(object, key, &value) ||
+        value == NULL ||
+        json_object_is_type(value, json_type_null)) {
+        return 0;
+    }
+
+    if (!json_object_is_type(value, json_type_int)) {
+        return -1;
+    }
+
+    *destination = json_object_get_int(value);
+    return 0;
+}
+
+int api_mapper_read_match(
+    struct json_object *item,
+    ApiMatch *match
+)
+{
+    if (item == NULL ||
+        match == NULL ||
+        !json_object_is_type(item, json_type_object)) {
+        return -1;
+    }
+
+    memset(match, 0, sizeof(*match));
+
+    struct json_object *fixture = NULL;
+    struct json_object *league = NULL;
+    struct json_object *teams = NULL;
+    struct json_object *goals = NULL;
+    struct json_object *home = NULL;
+    struct json_object *away = NULL;
+    struct json_object *status = NULL;
+    struct json_object *venue = NULL;
+
+    if (!json_object_object_get_ex(item, "fixture", &fixture) ||
+        fixture == NULL ||
+        !json_object_is_type(fixture, json_type_object)) {
+        return -1;
+    }
+
+    if (read_positive_integer(
+            fixture, "id", &match->external_id, 1
+        ) != 0) {
+        return -1;
+    }
+
+    if (copy_json_string(
+            fixture, "date",
+            match->start_time,
+            sizeof(match->start_time),
+            1
+        ) != 0) {
+        return -1;
+    }
+
+    if (strlen(match->start_time) < 10) {
+        return -1;
+    }
+
+    memcpy(match->match_date, match->start_time, 10);
+    match->match_date[10] = '\0';
+
+    if (!json_object_object_get_ex(item, "league", &league) ||
+        league == NULL ||
+        !json_object_is_type(league, json_type_object)) {
+        return -1;
+    }
+
+    if (read_positive_integer(
+            league, "id",
+            &match->competition_external_id, 1
+        ) != 0) {
+        return -1;
+    }
+
+    if (read_positive_integer(
+            league, "season",
+            &match->season_year, 1
+        ) != 0) {
+        return -1;
+    }
+
+    if (!json_object_object_get_ex(item, "teams", &teams) ||
+        teams == NULL ||
+        !json_object_is_type(teams, json_type_object)) {
+        return -1;
+    }
+
+    if (!json_object_object_get_ex(teams, "home", &home) ||
+        home == NULL ||
+        !json_object_is_type(home, json_type_object)) {
+        return -1;
+    }
+
+    if (!json_object_object_get_ex(teams, "away", &away) ||
+        away == NULL ||
+        !json_object_is_type(away, json_type_object)) {
+        return -1;
+    }
+
+    if (read_positive_integer(
+            home, "id",
+            &match->home_team_external_id, 1
+        ) != 0 ||
+        read_positive_integer(
+            away, "id",
+            &match->away_team_external_id, 1
+        ) != 0) {
+        return -1;
+    }
+
+    if (match->home_team_external_id ==
+        match->away_team_external_id) {
+        return -1;
+    }
+
+    if (!json_object_object_get_ex(
+            fixture, "status", &status
+        ) ||
+        status == NULL ||
+        !json_object_is_type(status, json_type_object)) {
+        return -1;
+    }
+
+    if (copy_json_string(
+            status, "short",
+            match->status,
+            sizeof(match->status),
+            1
+        ) != 0) {
+        return -1;
+    }
+
+    if (json_object_object_get_ex(
+            fixture, "venue", &venue
+        ) &&
+        venue != NULL &&
+        json_object_is_type(venue, json_type_object)) {
+
+        copy_json_string(
+            venue, "name",
+            match->venue,
+            sizeof(match->venue),
+            0
+        );
+    }
+
+    if (json_object_object_get_ex(item, "goals", &goals) &&
+        goals != NULL &&
+        json_object_is_type(goals, json_type_object)) {
+
+        if (read_optional_integer(
+                goals, "home", &match->home_score
+            ) != 0 ||
+            read_optional_integer(
+                goals, "away", &match->away_score
+            ) != 0) {
+            return -1;
+        }
+
+        struct json_object *home_score = NULL;
+        struct json_object *away_score = NULL;
+
+        int has_home = json_object_object_get_ex(
+            goals, "home", &home_score
+        ) && home_score != NULL &&
+            !json_object_is_type(home_score, json_type_null);
+
+        int has_away = json_object_object_get_ex(
+            goals, "away", &away_score
+        ) && away_score != NULL &&
+            !json_object_is_type(away_score, json_type_null);
+
+        match->has_score = has_home && has_away;
+    }
 
     return 0;
 }
