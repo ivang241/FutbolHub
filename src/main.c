@@ -6,6 +6,11 @@
 #include "database/database.h"
 #include "database/database_migrations.h"
 #include "sports/competition_repository.h"
+#include <string.h>
+
+#include "api/api_client.h"
+#include "sports/competition_sync.h"
+#include "sports/team_sync.h"
 
 static Database database = {0};
 
@@ -83,6 +88,148 @@ int main(int argc, char **argv)
     }
 
     g_print("Migraciones verificadas correctamente.\n");
+
+    /*
+ * Sincronización manual de una competición.
+ *
+ * Uso:
+ * FutbolHub.exe --sync-competition ID
+ */
+if (argc == 3 &&
+    strcmp(argv[1], "--sync-competition") == 0) {
+
+    int competition_id = atoi(argv[2]);
+
+    if (competition_id <= 0) {
+        g_printerr("ID de competición no válido.\n");
+
+        database_close(&database);
+        return EXIT_FAILURE;
+    }
+
+    ApiClient client = {0};
+
+    g_print("\n====================================\n");
+    g_print(" FUTBOLHUB - SINCRONIZACION API\n");
+    g_print("====================================\n");
+
+    if (api_client_init(&client) != 0) {
+        g_printerr(
+            "No se pudo inicializar el cliente API. "
+            "Comprueba FOOTBALL_API_KEY.\n"
+        );
+
+        database_close(&database);
+        return EXIT_FAILURE;
+    }
+
+    g_print(
+        "Sincronizando competición interna %d...\n",
+        competition_id
+    );
+
+    int result = competition_sync_refresh_one(
+        &database,
+        &client,
+        "api-football",
+        competition_id
+    );
+
+    api_client_cleanup(&client);
+
+    if (result == SQLITE_OK) {
+        g_print("\nSincronización completada correctamente.\n");
+    } else {
+        g_printerr(
+            "\nError durante la sincronización. Código: %d\n",
+            result
+        );
+    }
+
+    database_close(&database);
+
+    return result == SQLITE_OK
+        ? EXIT_SUCCESS
+        : EXIT_FAILURE;
+}
+
+    /*
+     * Sincronización manual de equipos.
+     *
+     * Uso:
+     * FutbolHub.exe --sync-teams COMPETITION_ID SEASON_ID SEASON_YEAR
+     */
+    if (argc == 5 &&
+        strcmp(argv[1], "--sync-teams") == 0) {
+
+        int competition_id = atoi(argv[2]);
+        int season_id = atoi(argv[3]);
+        int season_year = atoi(argv[4]);
+
+        if (competition_id <= 0 ||
+            season_id <= 0 ||
+            season_year <= 0) {
+
+            g_printerr("Parámetros de sincronización no válidos.\n");
+            database_close(&database);
+            return EXIT_FAILURE;
+        }
+
+        ApiClient client = {0};
+        TeamSyncStats stats = {0};
+
+        g_print("\n====================================\n");
+        g_print(" FUTBOLHUB - SINCRONIZACION EQUIPOS\n");
+        g_print("====================================\n");
+
+        if (api_client_init(&client) != 0) {
+            g_printerr(
+                "No se pudo inicializar el cliente API. "
+                "Comprueba FOOTBALL_API_KEY.\n"
+            );
+
+            database_close(&database);
+            return EXIT_FAILURE;
+        }
+
+        g_print("Competición interna: %d\n", competition_id);
+        g_print("Temporada interna: %d\n", season_id);
+        g_print("Año de temporada: %d\n\n", season_year);
+
+        int result = team_sync_refresh(
+            &database,
+            &client,
+            "api-football",
+            competition_id,
+            season_id,
+            season_year,
+            &stats
+        );
+
+        api_client_cleanup(&client);
+
+        g_print("\n========== RESULTADOS ==========\n");
+        g_print("Equipos recibidos: %zu\n", stats.received);
+        g_print("Equipos creados:   %zu\n", stats.created);
+        g_print("Equipos actualizados: %zu\n", stats.updated);
+        g_print("Equipos vinculados: %zu\n", stats.linked);
+        g_print("Equipos fallidos: %zu\n", stats.failed);
+
+        if (result == SQLITE_OK) {
+            g_print("\nSincronización de equipos completada.\n");
+        } else {
+            g_printerr(
+                "\nError durante la sincronización. Código: %d\n",
+                result
+            );
+        }
+
+        database_close(&database);
+
+        return result == SQLITE_OK
+            ? EXIT_SUCCESS
+            : EXIT_FAILURE;
+    }
 
     g_free(database_path);
     g_free(data_directory);

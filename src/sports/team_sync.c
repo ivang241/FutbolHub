@@ -174,12 +174,23 @@ int team_sync_apply_json(
     }
 
     if (parsed.errors != NULL &&
-        json_object_is_type(parsed.errors, json_type_object) &&
-        json_object_object_length(parsed.errors) > 0) {
-        api_parser_cleanup(&parsed);
-        database_execute(database, "ROLLBACK;");
-        return SQLITE_ERROR;
-    }
+    json_object_is_type(parsed.errors, json_type_object) &&
+    json_object_object_length(parsed.errors) > 0) {
+
+    fprintf(
+        stderr,
+        "\n[TeamSync] API-Football devolvió errores:\n%s\n",
+        json_object_to_json_string_ext(
+            parsed.errors,
+            JSON_C_TO_STRING_PRETTY
+        )
+    );
+
+    api_parser_cleanup(&parsed);
+    database_execute(database, "ROLLBACK;");
+
+    return SQLITE_ERROR;
+}
 
     if (parsed.response == NULL ||
         !json_object_is_type(parsed.response, json_type_array)) {
@@ -322,6 +333,7 @@ int team_sync_apply_json(
     return result;
 }
 
+
 int team_sync_refresh(
     Database *database,
     ApiClient *client,
@@ -336,6 +348,7 @@ int team_sync_refresh(
         !client->initialized || provider == NULL ||
         competition_id <= 0 || season_id <= 0 ||
         season_year <= 0 || stats == NULL) {
+        fprintf(stderr, "[TeamSync] Parámetros no válidos.\n");
         return SQLITE_MISUSE;
     }
 
@@ -347,8 +360,20 @@ int team_sync_refresh(
     );
 
     if (result != SQLITE_OK) {
+        fprintf(
+            stderr,
+            "[TeamSync] Error obteniendo mapeo: %d\n",
+            result
+        );
         return result;
     }
+
+    fprintf(
+        stdout,
+        "[TeamSync] Mapeo encontrado: competición %d -> API %s\n",
+        competition_id,
+        mapping.external_id
+    );
 
     char endpoint[192];
 
@@ -359,26 +384,71 @@ int team_sync_refresh(
     );
 
     if (length < 0 || (size_t)length >= sizeof(endpoint)) {
+        fprintf(stderr, "[TeamSync] Endpoint demasiado largo.\n");
         return SQLITE_TOOBIG;
     }
 
+    fprintf(stdout, "[TeamSync] Consultando: %s\n", endpoint);
+
     ApiResponse response = {0};
 
-    if (api_client_get(client, endpoint, &response) != 0) {
+    int api_result = api_client_get(client, endpoint, &response);
+
+    if (api_result != 0) {
+        fprintf(
+            stderr,
+            "[TeamSync] Error de transporte: %d\n",
+            api_result
+        );
+
+        if (response.error[0] != '\0') {
+            fprintf(stderr, "[TeamSync] Detalle: %s\n", response.error);
+        }
+
         api_response_free(&response);
         return SQLITE_IOERR;
     }
 
+    fprintf(
+        stdout,
+        "[TeamSync] HTTP status: %ld\n",
+        response.http_status
+    );
+
     if (response.http_status != 200) {
+        fprintf(
+            stderr,
+            "[TeamSync] Respuesta HTTP no válida.\n"
+        );
+
+        if (response.body != NULL) {
+            fprintf(stderr, "[TeamSync] Respuesta API: %.2000s\n",
+                    response.body);
+        }
+
         api_response_free(&response);
         return SQLITE_ERROR;
     }
 
     result = team_sync_apply_json(
-        database, provider, competition_id,
-        season_id, response.body, stats
+        database,
+        provider,
+        competition_id,
+        season_id,
+        response.body,
+        stats
     );
 
+    if (result != SQLITE_OK) {
+        fprintf(
+            stderr,
+            "[TeamSync] Error procesando JSON o guardando equipos: %d\n",
+            result
+        );
+    }
+
     api_response_free(&response);
+
     return result;
 }
+
