@@ -11,6 +11,7 @@
 #include "api/api_client.h"
 #include "sports/competition_sync.h"
 #include "sports/team_sync.h"
+#include "sports/player_sync.h"
 
 static Database database = {0};
 
@@ -230,6 +231,85 @@ if (argc == 3 &&
             ? EXIT_SUCCESS
             : EXIT_FAILURE;
     }
+
+
+    /*
+     * Sincronización manual de jugadores.
+     *
+     * Uso:
+     * FutbolHub.exe --sync-players TEAM_ID SEASON_ID
+     */
+    if (argc == 4 &&
+        strcmp(argv[1], "--sync-players") == 0) {
+
+        int team_id = atoi(argv[2]);
+        int season_id = atoi(argv[3]);
+
+        if (team_id <= 0 || season_id <= 0) {
+            g_printerr(
+                "Parámetros de sincronización no válidos.\n"
+            );
+
+            database_close(&database);
+            return EXIT_FAILURE;
+        }
+
+        ApiClient client = {0};
+        PlayerSyncStats stats = {0};
+
+        g_print("\n====================================\n");
+        g_print(" FUTBOLHUB - SINCRONIZACION JUGADORES\n");
+        g_print("====================================\n");
+
+        if (api_client_init(&client) != 0) {
+            g_printerr(
+                "No se pudo inicializar el cliente API. "
+                "Comprueba FOOTBALL_API_KEY.\n"
+            );
+
+            database_close(&database);
+            return EXIT_FAILURE;
+        }
+
+        g_print("Equipo interno: %d\n", team_id);
+        g_print("Temporada interna: %d\n\n", season_id);
+
+        int result = player_sync_refresh(
+            &database,
+            &client,
+            "api-football",
+            team_id,
+            season_id,
+            &stats
+        );
+
+        api_client_cleanup(&client);
+
+        g_print("\n========== RESULTADOS ==========\n");
+        g_print("Jugadores recibidos:    %zu\n", stats.received);
+        g_print("Jugadores creados:      %zu\n", stats.created);
+        g_print("Jugadores actualizados: %zu\n", stats.updated);
+        g_print("Jugadores vinculados:   %zu\n", stats.linked);
+        g_print("Jugadores fallidos:     %zu\n", stats.failed);
+
+        if (result == SQLITE_OK) {
+            g_print(
+                "\nSincronización de jugadores completada.\n"
+            );
+        } else {
+            g_printerr(
+                "\nError durante la sincronización. Código: %d\n",
+                result
+            );
+        }
+
+        database_close(&database);
+
+        return result == SQLITE_OK
+            ? EXIT_SUCCESS
+            : EXIT_FAILURE;
+    }
+
 
     g_free(database_path);
     g_free(data_directory);
